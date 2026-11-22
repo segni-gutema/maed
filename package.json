@@ -3,12 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3002",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.27",
+    "better-auth": "^1.7.27",
     "dotenv": "^18.0.10",
     "drizzle-orm": "1.0.0-rc.6",
     "next": "16.4.6",
