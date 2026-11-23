@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>maed — Brand, Public Menu & QR Card Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Display serif for marketing headlines -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Body/UI sans -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Noto Sans Ethiopic for menu content -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================================
+       DESIGN TOKENS — Direction A: Warm Editorial
+       ============================================================ */
+    :root {
+      /* Semantic palette tokens — default: Warm & Appetizing */
+      --color-paper: #fffbf5;          /* page background */
+      --color-paper-dark: #f7f1e8;     /* section / secondary background */
+      --color-surface: #ffffff;        /* cards and sheets */
+      --color-coffee: #1f1a17;         /* primary text */
+      --color-coffee-light: #5c4b42;   /* secondary text */
+      --color-accent: #d94826;         /* primary accent / CTA */
+      --color-accent-hover: #b93a1d;
+      --color-accent-light: #fdede8;   /* accent backgrounds */
+      --color-secondary: #e88d2a;      /* secondary accent */
+      --color-secondary-light: #fdf3e3;
+      --color-secondary-ink: #8a4a12;  /* readable text on secondary-light */
+      --color-border: #eadfd6;
+      --color-border-strong: #d8c9bc;
+      --color-sold-out: #9a8a7a;
+      --color-shadow: rgba(31, 26, 23, 0.08);
+      --color-shadow-strong: rgba(31, 26, 23, 0.15);
+
+      /* Typography */
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-ui: 'DM Sans', system-ui, sans-serif;
+      --font-ethiopic: 'Noto Sans Ethiopic', system-ui, sans-serif;
+
+      /* Type scale */
+      --text-xs: 0.75rem;    /* 12px */
+      --text-sm: 0.875rem;   /* 14px */
+      --text-base: 1rem;     /* 16px */
+      --text-lg: 1.125rem;   /* 18px */
+      --text-xl: 1.25rem;    /* 20px */
+      --text-2xl: 1.5rem;    /* 24px */
+      --text-3xl: 1.875rem;  /* 30px */
+      --text-4xl: 2.25rem;   /* 36px */
+      --text-5xl: 3rem;      /* 48px */
+      --text-6xl: 3.75rem;   /* 60px */
+
+      /* Spacing */
+      --space-1: 0.25rem;  --space-2: 0.5rem;  --space-3: 0.75rem;
+      --space-4: 1rem;     --space-5: 1.25rem; --space-6: 1.5rem;
+      --space-8: 2rem;     --space-10: 2.5rem; --space-12: 3rem;
+      --space-16: 4rem;    --space-20: 5rem;
+
+      /* Radius */
+      --radius-sm: 0.375rem;
+      --radius-md: 0.5rem;
+      --radius-lg: 0.75rem;
+      --radius-xl: 1rem;
+      --radius-full: 9999px;
+
+      /* Shadows */
+      --shadow-sm: 0 1px 2px var(--color-shadow);
+      --shadow-md: 0 4px 12px var(--color-shadow);
+      --shadow-lg: 0 12px 32px var(--color-shadow-strong);
+
+      /* Transitions */
+      --transition-fast: 150ms ease;
+      --transition-base: 200ms ease;
+
+      /* Layout */
+      --container-max: 72rem;   /* 1152px */
+      --container-narrow: 48rem; /* 768px */
+    }
+
+    /* Direction A uses the Warm & Appetizing palette defined in :root. */
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { font-family: var(--font-ui); font-size: var(--text-base); line-height: 1.6; color: var(--color-coffee); background: var(--color-paper); }
+
+    /* Focus visible for accessibility */
+    :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+    /* ============================================================
+       TYPOGRAPHY UTILITIES
+       ============================================================ */
+    .font-display { font-family: var(--font-display); }
+    .font-ui { font-family: var(--font-ui); }
+    .font-ethiopic { font-family: var(--font-ethiopic); }
+
+    .text-xs { font-size: var(--text-xs); }
+    .text-sm { font-size: var(--text-sm); }
+    .text-base { font-size: var(--text-base); }
+    .text-lg { font-size: var(--text-lg); }
+    .text-xl { font-size: var(--text-xl); }
+    .text-2xl { font-size: var(--text-2xl); }
+    .text-3xl { font-size: var(--text-3xl); }
+    .text-4xl { font-size: var(--text-4xl); }
+    .text-5xl { font-size: var(--text-5xl); }
+    .text-6xl { font-size: var(--text-6xl); }
+
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .italic { font-style: italic; }
+
+    .text-coffee { color: var(--color-coffee); }
+    .text-coffee-light { color: var(--color-coffee-light); }
+    .text-accent { color: var(--color-accent); }
+    .text-secondary { color: var(--color-secondary); }
+    .text-sold-out { color: var(--color-sold-out); }
+    .text-muted { color: var(--color-coffee-light); opacity: 0.7; }
+
+    .leading-tight { line-height: 1.2; }
+    .leading-snug { line-height: 1.375; }
+    .leading-normal { line-height: 1.6; }
+
+    /* ============================================================
+       LAYOUT UTILITIES
+       ============================================================ */
+    .container { max-width: var(--container-max); margin: 0 auto; padding: 0 var(--space-6); }
+    .container-narrow { max-width: var(--container-narrow); margin: 0 auto; padding: 0 var(--space-6); }
+
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1 { gap: var(--space-1); }
+    .gap-2 { gap: var(--space-2); }
+    .gap-3 { gap: var(--space-3); }
+    .gap-4 { gap: var(--space-4); }
+    .gap-6 { gap: var(--space-6); }
+    .gap-8 { gap: var(--space-8); }
+    .gap-10 { gap: var(--space-10); }
+
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, 1fr); }
+    .grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+      .md\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .md\:flex-row { flex-direction: row; }
+      .md\:text-5xl { font-size: var(--text-5xl); }
+      .md\:text-6xl { font-size: var(--text-6xl); }
+    }
+
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* ============================================================
+       COMPONENTS
+       ============================================================ */
+
+    /* --- Buttons --- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-6);
+      font-family: var(--font-ui);
+      font-size: var(--text-base);
+      font-weight: 500;
+      line-height: 1;
+      border-radius: var(--radius-md);
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--color-accent);
+      color: var(--color-paper);
+      border-color: var(--color-accent);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-accent-hover);
+      border-color: var(--color-accent-hover);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--color-coffee);
+      border-color: var(--color-border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--color-paper-dark);
+      border-color: var(--color-coffee);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--color-accent-light);
+    }
+    .btn-lg { padding: var(--space-4) var(--space-8); font-size: var(--text-lg); }
+
+    /* --- Cards --- */
+    .card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      transition: box-shadow var(--transition-base), border-color var(--transition-base);
+    }
+    .card:hover { box-shadow: var(--shadow-md); border-color: var(--color-border-strong); }
+
+    /* --- Badges/Tags --- */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--text-xs);
+      font-weight: 500;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+    .badge-vegetarian { background: var(--color-secondary-light); color: var(--color-secondary-ink); }
+    .badge-vegan { background: #e8f5e9; color: #2e7d32; }
+    .badge-fasting { background: #fff8e1; color: #8d6e00; }
+    .badge-spicy { background: #fff3e0; color: #e65100; }
+    .badge-gluten-free { background: #f3e5f5; color: #7b1fa2; }
+    .badge-signature { background: var(--color-accent-light); color: var(--color-accent); }
+
+    /* --- Category Chips --- */
+    .category-chips {
+      display: flex;
+      gap: var(--space-2);
+      overflow-x: auto;
+      padding: var(--space-2) 0;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+    .category-chip {
+      flex: 0 0 auto;
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-coffee-light);
+      background: var(--color-paper);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      scroll-snap-align: start;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+    .category-chip:hover,
+    .category-chip.active {
+      color: #fff;
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+    }
+
+    /* --- Item Card --- */
+    .item-card {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--color-border);
+    }
+    .item-card:last-child { border-bottom: none; }
+    @media (min-width: 640px) {
+      .item-card { grid-template-columns: 80px 1fr auto; align-items: start; }
+    }
+    .item-card.with-photo { grid-template-columns: 100px 1fr; }
+    @media (min-width: 640px) {
+      .item-card.with-photo { grid-template-columns: 120px 1fr auto; }
+    }
+
+    .item-photo {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      border-radius: var(--radius-md);
+      background: var(--color-paper-dark);
+    }
+    .item-photo-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--color-paper-dark) 0%, var(--color-border) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--color-coffee-light);
+      font-size: var(--text-xs);
+    }
+
+    .item-content { min-width: 0; }
+    .item-header { display: flex; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-1); }
+    .item-name { font-size: var(--text-base); font-weight: 600; color: var(--color-coffee); }
+    .item-name-ethiopic { font-family: var(--font-ethiopic); font-size: var(--text-sm); color: var(--color-coffee-light); margin-top: var(--space-1); }
+    .item-price { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; color: var(--color-accent); white-space: nowrap; }
+    .item-description { font-size: var(--text-sm); color: var(--color-coffee-light); line-height: 1.5; margin-bottom: var(--space-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .item-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+    .item-sold-out { position: relative; }
+    .item-sold-out::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+      border-radius: var(--radius-lg);
+      z-index: 2;
+    }
+    .item-sold-out > * { position: relative; }
+    .item-sold-out .item-name { color: var(--color-sold-out); }
+    .item-sold-out .item-price { color: var(--color-sold-out); }
+    .sold-out-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-sold-out);
+      background: color-mix(in srgb, var(--color-surface) 95%, transparent);
+      border: 1px solid var(--color-sold-out);
+      border-radius: var(--radius-md);
+      white-space: nowrap;
+      z-index: 3;
+    }
+
+    /* --- QR Card (A6) --- */
+    .qr-card {
+      --card-width: 105mm;
+      --card-height: 148mm;
+      /* Keep the print card dark-on-light regardless of the screen palette. */
+      --color-coffee: #1f1a17;
+      --color-coffee-light: #5c4b42;
+      --color-paper: #fffbf5;
+      --color-paper-dark: #f7f1e8;
+      --color-border: #eadfd6;
+      width: min(var(--card-width), 100%);
+      height: auto;
+      aspect-ratio: 105 / 148;
+      color: var(--color-coffee);
+      background: #fff;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+    .qr-card::before {
+      content: '';
+      position: absolute;
+      inset: -3mm;
+      background: var(--color-paper);
+      z-index: -1;
+    }
+    .qr-card-inner {
+      width: 100%;
+      height: 100%;
+      padding: calc(5mm + var(--space-4)) var(--space-6) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .qr-card-logo { width: 48px; height: 48px; margin-bottom: var(--space-3); }
+    .qr-card-venue { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; color: var(--color-coffee); margin-bottom: var(--space-1); }
+    .qr-card-venue-ethiopic { font-family: var(--font-ethiopic); font-size: var(--text-lg); color: var(--color-coffee-light); margin-bottom: var(--space-6); }
+    /* The QR SVG includes its own 4-module quiet zone (viewBox -16 -16 132 132). */
+    .qr-code-wrapper { width: 132px; height: 132px; margin-bottom: var(--space-4); background: #fff; padding: 0; border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+    .qr-code-wrapper svg { width: 100%; height: 100%; }
+    .qr-card-caption { font-size: var(--text-base); font-weight: 500; color: var(--color-coffee); margin-bottom: var(--space-1); }
+    .qr-card-url { font-family: var(--font-ui); font-size: var(--text-sm); color: var(--color-coffee-light); font-weight: 500; margin-bottom: var(--space-4); word-break: break-all; }
+    .qr-card-footer { font-size: var(--text-xs); color: var(--color-coffee-light); opacity: 0.7; }
+
+    /* --- Phone Mockup --- */
+    .phone-mockup {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 9/19.5;
+      background: #1a1a1a;
+      border-radius: 36px;
+      padding: 8px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.05);
+      position: relative;
+      overflow: hidden;
+    }
+    .phone-mockup::before {
+      content: '';
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 6px;
+      background: #333;
+      border-radius: 3px;
+      z-index: 10;
+    }
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--color-paper);
+      border-radius: 28px;
+      overflow: hidden;
+      position: relative;
+    }
+    .phone-content {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: var(--space-4) var(--space-4) var(--space-8);
+    }
+
+    /* --- Sections --- */
+    .section { padding: var(--space-16) 0; }
+    .section-sm { padding: var(--space-10) 0; }
+    .section-lg { padding: var(--space-20) 0; }
+
+    .section-header { text-align: center; max-width: 48rem; margin: 0 auto var(--space-10); }
+    .section-title { font-family: var(--font-display); font-size: var(--text-4xl); font-weight: 600; color: var(--color-coffee); margin-bottom: var(--space-3); }
+    .section-subtitle { font-size: var(--text-lg); color: var(--color-coffee-light); }
+
+    /* Divider */
+    .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--color-border), transparent); margin: var(--space-12) 0; }
+
+    /* Prototype notice */
+    .prototype-badge {
+      position: fixed;
+      bottom: var(--space-4);
+      right: var(--space-4);
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-xs);
+      font-weight: 600;
+      color: var(--color-accent);
+      background: var(--color-accent-light);
+      border: 1px solid var(--color-accent);
+      border-radius: var(--radius-full);
+      z-index: 100;
+    }
+
+    /* Navigation for prototype */
+    .prototype-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--color-paper) 95%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--color-border);
+      padding: var(--space-3) 0;
+    }
+    .prototype-nav-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+    .prototype-nav-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .prototype-nav-link {
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-coffee-light);
+      text-decoration: none;
+      border-radius: var(--radius-full);
+      transition: all var(--transition-fast);
+    }
+    .prototype-nav-link:hover,
+    .prototype-nav-link.active {
+      color: var(--color-accent);
+      background: var(--color-accent-light);
+    }
+
+    /* Hero */
+    .hero {
+      padding: var(--space-20) 0 var(--space-16);
+      background: linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-dark) 100%);
+    }
+    .hero-inner { display: grid; gap: var(--space-12); align-items: center; }
+    @media (min-width: 1024px) { .hero-inner { grid-template-columns: 1fr 1fr; } }
+    .hero-content { text-align: center; }
+    @media (min-width: 1024px) { .hero-content { text-align: left; } }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--color-accent);
+      background: var(--color-accent-light);
+      border: 1px solid var(--color-accent);
+      border-radius: var(--radius-full);
+      margin-bottom: var(--space-4);
+    }
+    .hero-title { font-family: var(--font-display); font-size: var(--text-5xl); font-weight: 600; line-height: 1.1; color: var(--color-coffee); margin-bottom: var(--space-4); }
+    .hero-subtitle { font-size: var(--text-xl); color: var(--color-coffee-light); line-height: 1.6; margin-bottom: var(--space-8); max-width: 36rem; }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; }
+    @media (min-width: 1024px) { .hero-ctas { justify-content: flex-start; } }
+    .hero-visual { position: relative; }
+
+    /* Wordmark */
+    .wordmark {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      line-height: 1;
+      text-decoration: none;
+      color: inherit;
+    }
+    .wordmark-main { font-family: var(--font-display); font-size: var(--text-4xl); font-weight: 700; letter-spacing: -0.02em; }
+    .wordmark-sub { font-family: var(--font-ethiopic); font-size: var(--text-xl); font-weight: 500; color: var(--color-accent); margin-left: 2px; }
+    @media (min-width: 768px) {
+      .wordmark-main { font-size: var(--text-5xl); }
+      .wordmark-sub { font-size: var(--text-2xl); }
+    }
+
+    /* Favicon mark */
+    .mark {
+      width: 48px;
+      height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mark-sm { width: 32px; height: 32px; }
+    .mark-lg { width: 64px; height: 64px; }
+    .mark-svg { width: 100%; height: 100%; }
+
+    /* How it works */
+    .how-it-works-step {
+      display: grid;
+      gap: var(--space-6);
+      padding: var(--space-8);
+      text-align: center;
+    }
+    @media (min-width: 768px) {
+      .how-it-works-step { grid-template-columns: 80px 1fr; text-align: left; align-items: start; }
+    }
+    .step-number {
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      color: var(--color-accent);
+      background: var(--color-accent-light);
+      border: 2px solid var(--color-accent);
+      border-radius: var(--radius-xl);
+      flex-shrink: 0;
+    }
+    .step-content h3 { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; color: var(--color-coffee); margin-bottom: var(--space-2); }
+    .step-content p { color: var(--color-coffee-light); line-height: 1.6; }
+
+    /* Footer */
+    .footer { padding: var(--space-12) 0; border-top: 1px solid var(--color-border); background: var(--color-paper-dark); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+    .footer-brand { display: flex; align-items: center; gap: var(--space-2); }
+    .footer-links { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+    .footer-link { font-size: var(--text-sm); color: var(--color-coffee-light); text-decoration: none; transition: color var(--transition-fast); }
+    .footer-link:hover { color: var(--color-accent); }
+
+    /* ============================================================
+       UTILITY LAYER — completes the Tailwind-like class names used
+       in the markup (this is a standalone prototype, no Tailwind)
+       ============================================================ */
+    .border { border: 1px solid var(--color-border); }
+    .border-b { border-bottom: 1px solid var(--color-border); }
+    .border-t { border-top: 1px solid var(--color-border); }
+    .border-accent { border-color: var(--color-accent); }
+    .border-secondary { border-color: var(--color-secondary); }
+    .rounded-lg { border-radius: var(--radius-lg); }
+    .bg-coffee { background: var(--color-coffee); }
+    .bg-paper-dark { background: var(--color-paper-dark); }
+    .bg-accent-light { background: var(--color-accent-light); }
+    .bg-secondary-light { background: var(--color-secondary-light); }
+    .text-paper { color: var(--color-paper); }
+    .text-center { text-align: center; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wide { letter-spacing: 0.05em; }
+    .hover\:underline:hover { text-decoration: underline; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .flex-1 { flex: 1 1 0%; }
+    .flex-shrink-0 { flex-shrink: 0; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-start { align-items: flex-start; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .z-10 { z-index: 10; }
+    .w-16 { width: 4rem; }
+    .h-px { height: 1px; }
+    .max-h-\[60vh\] { max-height: 60vh; }
+    .max-h-\[65vh\] { max-height: 65vh; }
+
+    .p-4 { padding: var(--space-4); }
+    .p-8 { padding: var(--space-8); }
+    .px-4 { padding-left: var(--space-4); padding-right: var(--space-4); }
+    .px-6 { padding-left: var(--space-6); padding-right: var(--space-6); }
+    .py-2 { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+    .py-3 { padding-top: var(--space-3); padding-bottom: var(--space-3); }
+    .py-4 { padding-top: var(--space-4); padding-bottom: var(--space-4); }
+    .py-6 { padding-top: var(--space-6); padding-bottom: var(--space-6); }
+    .pt-4 { padding-top: var(--space-4); }
+    .pb-4 { padding-bottom: var(--space-4); }
+
+    .mb-2 { margin-bottom: var(--space-2); }
+    .mb-3 { margin-bottom: var(--space-3); }
+    .mb-4 { margin-bottom: var(--space-4); }
+    .mb-6 { margin-bottom: var(--space-6); }
+    .mb-8 { margin-bottom: var(--space-8); }
+    .mb-12 { margin-bottom: var(--space-12); }
+    .mt-1 { margin-top: var(--space-1); }
+    .mt-2 { margin-top: var(--space-2); }
+    .mt-4 { margin-top: var(--space-4); }
+    .mt-6 { margin-top: var(--space-6); }
+    .mt-8 { margin-top: var(--space-8); }
+    .mt-12 { margin-top: var(--space-12); }
+
+    .space-y-1 > * + * { margin-top: var(--space-1); }
+    .space-y-3 > * + * { margin-top: var(--space-3); }
+    .space-y-4 > * + * { margin-top: var(--space-4); }
+    .space-y-8 > * + * { margin-top: var(--space-8); }
+
+    @media (min-width: 768px) {
+      .md\:mt-0 { margin-top: 0; }
+      .md\:ml-8 { margin-left: var(--space-8); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* Palette swatches */
+    .palette-swatch {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      background: var(--color-surface);
+    }
+    .swatch-preview {
+      width: 100%;
+      height: 64px;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .swatch-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: var(--space-3);
+    }
+
+    /* Placeholder notice */
+    .prototype-note {
+      background: var(--color-coffee);
+      color: var(--color-paper);
+      text-align: center;
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-sm);
+    }
+    .prototype-note a { color: inherit; font-weight: 600; }
+
+    /* Print styles for QR card */
+    @media print {
+      .prototype-nav, .prototype-badge, .hero-ctas, .section-header, .divider { display: none !important; }
+      .qr-card { page-break-after: always; break-after: page; box-shadow: none; border: none; }
+      .qr-card::before { display: none; }
+      body { background: #fff; }
+      .section { padding: 0; }
+      .container { max-width: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Placeholder notice: the pilot venue/menu is not recorded yet (see #12) -->
+  <div class="prototype-note font-ui" role="note">
+    Throwaway prototype · Venue and menu content are placeholders · Pilot identity pending
+    <a href="https://github.com/segni-gutema/maed/issues/12" target="_blank" rel="noopener">#12</a>
+  </div>
+
+  <!-- Prototype Navigation -->
+  <nav class="prototype-nav" role="navigation" aria-label="Prototype sections">
+    <div class="container prototype-nav-inner">
+      <a href="#brand" class="wordmark" aria-label="maed home">
+        <span class="wordmark-main">maed</span>
+        <span class="wordmark-sub">ማዕድ</span>
+      </a>
+      <div class="prototype-nav-links">
+        <a href="#brand" class="prototype-nav-link active" data-section="brand">Brand</a>
+        <a href="#landing" class="prototype-nav-link" data-section="landing">Landing</a>
+        <a href="#menu-with-photos" class="prototype-nav-link" data-section="menu-with-photos">Menu + Photos</a>
+        <a href="#menu-no-photos" class="prototype-nav-link" data-section="menu-no-photos">Menu (No Photos)</a>
+        <a href="#qr-card" class="prototype-nav-link" data-section="qr-card">QR Card (A6)</a>
+        <a href="#how-it-works" class="prototype-nav-link" data-section="how-it-works">How It Works</a>
+      </div>
+    </div>
+  </nav>
+
+  <span class="prototype-badge" title="Throwaway prototype — Direction A: Warm Editorial">PROTOTYPE</span>
+
+  <!-- ============================================================
+       SECTION 1: BRAND — Wordmark, Mark, Palette, Type Scale
+       ============================================================ -->
+  <section id="brand" class="section" aria-labelledby="brand-title">
+    <div class="container">
+      <header class="section-header">
+        <h1 id="brand-title" class="section-title">Brand Foundation</h1>
+        <p class="section-subtitle">Wordmark, abstract mark, Warm &amp; Appetizing palette, and type scale for Direction A</p>
+      </header>
+
+      <!-- Wordmark & Mark -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+        <div class="card p-8">
+          <h2 class="font-display text-2xl font-semibold text-coffee mb-6">Wordmark</h2>
+          <div class="space-y-8">
+            <div>
+              <h3 class="font-ui text-sm font-medium text-coffee-light mb-3">Primary — Horizontal</h3>
+              <a href="#" class="wordmark" style="font-size: clamp(2.5rem, 6vw, 4rem);">
+                <span class="wordmark-main">maed</span>
+                <span class="wordmark-sub">ማዕድ</span>
+              </a>
+            </div>
+            <div>
+              <h3 class="font-ui text-sm font-medium text-coffee-light mb-3">Stacked</h3>
+              <div class="wordmark flex-col items-center text-center" style="font-size: clamp(2rem, 5vw, 3.5rem);">
+                <span class="wordmark-main">maed</span>
+                <span class="wordmark-sub">ማዕድ</span>
+              </div>
+            </div>
+            <div>
+              <h3 class="font-ui text-sm font-medium text-coffee-light mb-3">Small / Favicon context</h3>
+              <a href="#" class="wordmark" style="font-size: 1.5rem;">
+                <span class="wordmark-main">maed</span>
+                <span class="wordmark-sub">ማዕድ</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-8">
+          <h2 class="font-display text-2xl font-semibold text-coffee mb-6">Abstract Mark — Table/Arch</h2>
+          <p class="text-coffee-light mb-6">A minimalist table silhouette forming an arch — suggesting hospitality, gathering, and the Ethiopic letter <span class="font-ethiopic font-semibold">ማ</span> (mä).</p>
+          <div class="flex flex-wrap items-center justify-center gap-8 mb-8">
+            <div class="mark mark-lg" aria-label="Large mark">
+              <svg class="mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="maed mark - table arch">
+                <!-- Table top -->
+                <rect x="8" y="16" width="48" height="4" rx="2" fill="currentColor"/>
+                <!-- Left leg -->
+                <rect x="12" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                <!-- Right leg -->
+                <rect x="48" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                <!-- Arch curve suggestion -->
+                <path d="M16 16 C16 8 48 8 48 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <!-- Center dot (coffee cup suggestion) -->
+                <circle cx="32" cy="44" r="3" fill="currentColor" opacity="0.5"/>
+              </svg>
+            </div>
+            <div class="mark" aria-label="Default mark">
+              <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="maed mark - table arch">
+                <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+              </svg>
+            </div>
+            <div class="mark mark-sm" aria-label="Small mark">
+              <svg class="mark-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="maed mark small">
+                <rect x="3" y="6" width="18" height="1.5" rx="0.75" fill="currentColor"/>
+                <rect x="4.5" y="7.5" width="1.5" height="13.5" rx="0.75" fill="currentColor"/>
+                <rect x="18" y="7.5" width="1.5" height="13.5" rx="0.75" fill="currentColor"/>
+                <path d="M6 6 C6 3 18 3 18 6" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <circle cx="12" cy="16.5" r="1" fill="currentColor" opacity="0.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Favicon context: 16 px tile (geometry finalised in #17) -->
+          <div class="flex flex-wrap items-center gap-4 p-4 mb-8 border rounded-lg" style="background: var(--color-paper-dark);">
+            <div class="mark" style="width: 16px; height: 16px; padding: 2px; border-radius: 4px; color: #fff; background: var(--color-accent);" aria-label="16px favicon tile">
+              <svg class="mark-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="maed favicon">
+                <rect x="3" y="6" width="18" height="1.5" rx="0.75" fill="currentColor"/>
+                <rect x="4.5" y="7.5" width="1.5" height="13.5" rx="0.75" fill="currentColor"/>
+                <rect x="18" y="7.5" width="1.5" height="13.5" rx="0.75" fill="currentColor"/>
+                <path d="M6 6 C6 3 18 3 18 6" stroke="currentColor" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <circle cx="12" cy="16.5" r="1" fill="currentColor" opacity="0.5"/>
+              </svg>
+            </div>
+            <div class="mark" style="width: 32px; height: 32px; padding: 4px; border-radius: 6px; color: var(--color-accent); background: var(--color-paper); border: 1px solid var(--color-border);" aria-label="32px favicon tile">
+              <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="maed favicon larger">
+                <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+              </svg>
+            </div>
+            <p class="font-ui text-sm text-coffee-light">Favicon context — 16 px tile. Final geometry and single- vs multi-colour treatment in
+              <a href="https://github.com/segni-gutema/maed/issues/17" target="_blank" rel="noopener" class="text-accent font-semibold hover:underline">#17</a>.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+            <div class="p-4 bg-accent-light rounded-lg border border-accent">
+              <div class="mark mark-lg text-accent mx-auto mb-2" style="width: 48px; height: 48px;">
+                <svg class="mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="8" y="16" width="48" height="4" rx="2" fill="currentColor"/>
+                  <rect x="12" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                  <rect x="48" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                  <path d="M16 16 C16 8 48 8 48 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <circle cx="32" cy="44" r="3" fill="currentColor" opacity="0.5"/>
+                </svg>
+              </div>
+              <p class="font-ui text-sm font-medium">On primary accent</p>
+            </div>
+            <div class="p-4 bg-secondary-light rounded-lg border border-secondary">
+              <div class="mark mark-lg text-secondary mx-auto mb-2" style="width: 48px; height: 48px;">
+                <svg class="mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="8" y="16" width="48" height="4" rx="2" fill="currentColor"/>
+                  <rect x="12" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                  <rect x="48" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                  <path d="M16 16 C16 8 48 8 48 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <circle cx="32" cy="44" r="3" fill="currentColor" opacity="0.5"/>
+                </svg>
+              </div>
+              <p class="font-ui text-sm font-medium">On secondary accent</p>
+            </div>
+            <div class="p-4 bg-coffee rounded-lg" style="background: var(--color-coffee);">
+              <div class="mark mark-lg mx-auto mb-2" style="width: 48px; height: 48px; color: var(--color-paper);">
+                <svg class="mark-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="8" y="16" width="48" height="4" rx="2" fill="currentColor"/>
+                  <rect x="12" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                  <rect x="48" y="20" width="4" height="36" rx="2" fill="currentColor"/>
+                  <path d="M16 16 C16 8 48 8 48 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <circle cx="32" cy="44" r="3" fill="currentColor" opacity="0.5"/>
+                </svg>
+              </div>
+              <p class="font-ui text-sm font-medium text-paper">On primary text</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Palette — selected: Warm & Appetizing -->
+      <div class="card p-8 mb-12">
+        <h2 class="font-display text-2xl font-semibold text-coffee mb-3">Color Palette — Warm &amp; Appetizing</h2>
+        <p class="font-ui text-sm text-coffee-light mb-6">
+          Selected for Direction A. Cream paper, crisp white surfaces, espresso text, tomato accent, and amber secondary.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #FFFBF5; border-color: var(--color-border);"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-paper</code>
+              <span class="font-ui text-xs text-coffee-light">#FFFBF5</span>
+              <span class="font-ui text-xs text-coffee-light">Page background</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #FFFFFF; border-color: var(--color-border);"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-surface</code>
+              <span class="font-ui text-xs text-coffee-light">#FFFFFF</span>
+              <span class="font-ui text-xs text-coffee-light">Cards and sheets</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #1F1A17;"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-coffee</code>
+              <span class="font-ui text-xs text-coffee-light">#1F1A17</span>
+              <span class="font-ui text-xs text-coffee-light">Primary text</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #D94826;"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-accent</code>
+              <span class="font-ui text-xs text-coffee-light">#D94826</span>
+              <span class="font-ui text-xs text-coffee-light">Accent / CTA</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #E88D2A;"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-secondary</code>
+              <span class="font-ui text-xs text-coffee-light">#E88D2A</span>
+              <span class="font-ui text-xs text-coffee-light">Secondary accent</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #FDEDE8; border-color: var(--color-accent);"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-accent-light</code>
+              <span class="font-ui text-xs text-coffee-light">#FDEDE8</span>
+              <span class="font-ui text-xs text-coffee-light">Accent backgrounds</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #EADFD6;"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-border</code>
+              <span class="font-ui text-xs text-coffee-light">#EADFD6</span>
+              <span class="font-ui text-xs text-coffee-light">Borders and dividers</span>
+            </div>
+          </div>
+          <div class="palette-swatch">
+            <div class="swatch-preview" style="background: #9A8A7A;"></div>
+            <div class="swatch-info">
+              <code class="font-ui text-sm">--color-sold-out</code>
+              <span class="font-ui text-xs text-coffee-light">#9A8A7A</span>
+              <span class="font-ui text-xs text-coffee-light">Muted / sold-out</span>
+            </div>
+          </div>
+        </div>
+        <p class="font-ui text-xs text-coffee-light mt-4">
+          Contrast note: #D94826 on #FFFBF5 is 4.15:1. Use it for large or bold text, or darken the CTA fill to #B93A1D for AA normal text.
+        </p>
+      </div>
+
+      <!-- Type Scale -->
+      <div class="card p-8">
+        <h2 class="font-display text-2xl font-semibold text-coffee mb-6">Type Scale</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div>
+            <h3 class="font-ui text-sm font-medium text-coffee-light mb-4 uppercase tracking-wide">Display Serif — Playfair Display</h3>
+            <div class="space-y-3 font-display">
+              <p class="text-6xl font-semibold text-coffee leading-tight">Heading 1 — 60px</p>
+              <p class="text-5xl font-semibold text-coffee leading-tight">Heading 2 — 48px</p>
+              <p class="text-4xl font-semibold text-coffee leading-tight">Heading 3 — 36px</p>
+              <p class="text-3xl font-medium text-coffee leading-snug">Heading 4 — 30px</p>
+              <p class="text-2xl font-medium text-coffee-light leading-snug">Heading 5 — 24px</p>
+            </div>
+          </div>
+          <div>
+            <h3 class="font-ui text-sm font-medium text-coffee-light mb-4 uppercase tracking-wide">UI Sans — DM Sans</h3>
+            <div class="space-y-3 font-ui">
+              <p class="text-xl font-semibold text-coffee">Large body — 20px / 600</p>
+              <p class="text-base font-medium text-coffee">Body medium — 16px / 500</p>
+              <p class="text-base text-coffee">Body regular — 16px / 400</p>
+              <p class="text-sm text-coffee-light">Small — 14px / 400</p>
+              <p class="text-xs font-medium text-coffee-light uppercase tracking-wide">Caption — 12px / 500</p>
+            </div>
+          </div>
+          <div>
+            <h3 class="font-ui text-sm font-medium text-coffee-light mb-4 uppercase tracking-wide">Ethiopic — Noto Sans Ethiopic</h3>
+            <div class="space-y-3 font-ethiopic">
+              <p class="text-2xl font-semibold text-coffee">የምግብ ዝርዝር</p>
+              <p class="text-lg font-medium text-coffee">የቀኑ ልዩ ምግብ</p>
+              <p class="text-base text-coffee">ዶሮ ወጥ — በቤርበርና በንጥር ቅቤ የተዘጋጀ የባህል ምግብ</p>
+              <p class="text-sm text-coffee-light">ዋጋ: ብር 280.00</p>
+              <p class="text-xs font-medium text-accent uppercase tracking-wide">የቀኑ ልዩ ምግብ</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" aria-hidden="true">
+
+  <!-- ============================================================
+       SECTION 2: LANDING PAGE HERO
+       ============================================================ -->
+  <section id="landing" class="hero" aria-labelledby="landing-title">
+    <div class="container">
+      <div class="hero-inner">
+        <div class="hero-content">
+          <span class="hero-badge font-ui">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1L11 7h4l-3 3 1 4L8 12l-4 3 1-4-3-3h4z"/></svg>
+            <span>Now open for early access</span>
+          </span>
+          <h1 id="landing-title" class="hero-title font-display">Beautiful digital menus for Ethiopian restaurants</h1>
+          <p class="hero-subtitle">Replace laminated pages with a live menu your guests scan in seconds. Amharic, Tigrinya, English — every script renders beautifully. No app download. No friction. Just good food, easier to find.</p>
+          <div class="hero-ctas">
+            <a href="#menu-with-photos" class="btn btn-primary btn-lg">Create your free menu</a>
+            <a href="#menu-with-photos" class="btn btn-secondary btn-lg">See a live menu</a>
+          </div>
+          <p class="font-ui text-sm text-coffee-light mt-6">No credit card · 2-minute setup · Free during the pilot</p>
+        </div>
+
+        <div class="hero-visual">
+          <!-- Phone Mockup with Public Menu -->
+          <div class="phone-mockup mx-auto" role="img" aria-label="Phone showing maed public menu for Yared's Kitchen">
+            <div class="phone-screen">
+              <div class="phone-content">
+                <!-- Venue Header -->
+                <div class="px-4 pb-4 border-b" style="border-color: var(--color-border);">
+                  <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                      <div class="mark" style="width: 40px; height: 40px; color: var(--color-accent);">
+                        <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                          <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                          <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                          <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                          <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+                        </svg>
+                      </div>
+                      <div>
+                        <p class="font-display text-xl font-semibold text-coffee">Yared's Kitchen</p>
+                        <p class="font-ethiopic text-sm text-coffee-light">ያሬድ የምግብ ቤት</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-sm text-coffee-light">
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 12.5s4-3.6 4-7A4 4 0 0 0 3 5.5c0 3.4 4 7 4 7z"/><circle cx="7" cy="5.5" r="1.5"/></svg>
+                    <span>Bole, Addis Ababa</span>
+                    <span aria-hidden="true">·</span>
+                    <span>+251 11 555 0123</span>
+                  </div>
+                </div>
+
+                <!-- Category Chips -->
+                <div class="category-chips px-4 py-2" role="tablist" aria-label="Menu categories">
+                  <button class="category-chip active" role="tab" aria-selected="true">All</button>
+                  <button class="category-chip" role="tab" aria-selected="false">Appetizers</button>
+                  <button class="category-chip" role="tab" aria-selected="false">Mains</button>
+                  <button class="category-chip" role="tab" aria-selected="false">Vegetarian</button>
+                  <button class="category-chip" role="tab" aria-selected="false">Drinks</button>
+                  <button class="category-chip" role="tab" aria-selected="false">Desserts</button>
+                </div>
+
+                <!-- Menu Items -->
+                <div class="px-4 pb-4 space-y-3">
+                  <!-- Item 1 -->
+                  <article class="item-card with-photo">
+                    <div class="item-photo-placeholder" aria-label="Doro Wat photo">📷</div>
+                    <div class="item-content">
+                      <div class="item-header">
+                        <h3 class="item-name">Doro Wat</h3>
+                        <span class="item-price">ETB 320</span>
+                      </div>
+                      <p class="item-name-ethiopic">ዶሮ ወጥ</p>
+                      <p class="item-description">Ethiopia's national dish — chicken stewed in berbere spice, onions, and niter kibbeh, served with a boiled egg.</p>
+                      <div class="item-tags">
+                        <span class="badge badge-spicy">Spicy</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Item 2 -->
+                  <article class="item-card with-photo">
+                    <div class="item-photo-placeholder" aria-label="Misir Wat photo">📷</div>
+                    <div class="item-content">
+                      <div class="item-header">
+                        <h3 class="item-name">Misir Wat</h3>
+                        <span class="item-price">ETB 180</span>
+                      </div>
+                      <p class="item-name-ethiopic">ምስር ወጥ</p>
+                      <p class="item-description">Red lentils simmered in berbere, garlic, ginger, and cardamom. Rich, spicy, and deeply satisfying.</p>
+                      <div class="item-tags">
+                        <span class="badge badge-vegetarian">Vegetarian</span>
+                        <span class="badge badge-vegan">Vegan</span>
+                        <span class="badge badge-fasting">Fasting</span>
+                        <span class="badge badge-spicy">Spicy</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Item 3 (Sold Out) -->
+                  <article class="item-card with-photo item-sold-out">
+                    <div class="item-photo-placeholder" aria-label="Kitfo photo - sold out">📷</div>
+                    <div class="item-content">
+                      <div class="item-header">
+                        <h3 class="item-name">Kitfo</h3>
+                        <span class="item-price">ETB 450</span>
+                      </div>
+                      <p class="item-name-ethiopic">ክትፎ</p>
+                      <p class="item-description">Minced raw beef warmed in niter kibbeh with mitmita spice. Served with ayib cheese and gomen.</p>
+                      <div class="item-tags">
+                        <span class="badge badge-spicy">Spicy</span>
+                      </div>
+                      <span class="sold-out-badge">Sold Out</span>
+                    </div>
+                  </article>
+
+                  <!-- Item 4 (no photo) -->
+                  <article class="item-card">
+                    <div class="item-content">
+                      <div class="item-header">
+                        <h3 class="item-name">Shiro Wat</h3>
+                        <span class="item-price">ETB 160</span>
+                      </div>
+                      <p class="item-name-ethiopic">ሽሮ ወጥ</p>
+                      <p class="item-description">Chickpea flour stew with berbere, garlic, and onions. Creamy, comforting, a fasting-season staple.</p>
+                      <div class="item-tags">
+                        <span class="badge badge-vegetarian">Vegetarian</span>
+                        <span class="badge badge-vegan">Vegan</span>
+                        <span class="badge badge-spicy">Spicy</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Item 5 -->
+                  <article class="item-card">
+                    <div class="item-content">
+                      <div class="item-header">
+                        <h3 class="item-name">Injera (Extra)</h3>
+                        <span class="item-price">ETB 25</span>
+                      </div>
+                      <p class="item-name-ethiopic">እንጀራ</p>
+                      <p class="item-description">Traditional teff sourdough flatbread. Spongy, slightly tangy, perfect for scooping.</p>
+                      <div class="item-tags">
+                        <span class="badge badge-vegan">Vegan</span>
+                        <span class="badge badge-gluten-free">Gluten-free</span>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Item 6 -->
+                  <article class="item-card">
+                    <div class="item-content">
+                      <div class="item-header">
+                        <h3 class="item-name">Tej (Honey Wine)</h3>
+                        <span class="item-price">ETB 120</span>
+                      </div>
+                      <p class="item-name-ethiopic">ጠጅ</p>
+                      <p class="item-description">Traditional Ethiopian mead made from honey, water, and gesho leaves. Sweet, floral, lightly effervescent.</p>
+                      <div class="item-tags">
+                        <span class="badge badge-vegan">Vegan</span>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- Footer -->
+                <div class="pt-4 border-t text-center" style="border-color: var(--color-border);">
+                  <p class="font-ui text-xs text-coffee-light">Updated <time datetime="2026-11-23">November 23, 2026</time></p>
+                  <p class="font-ui text-xs text-coffee-light mt-1">Powered by <a href="#" class="font-semibold text-accent hover:underline">maed</a></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Card beside phone -->
+          <div class="mt-8 md:mt-0 md:ml-8 flex justify-center">
+            <div class="qr-card" role="img" aria-label="QR card for Yared's Kitchen">
+              <div class="qr-card-inner">
+                <div class="mark qr-card-logo" style="color: var(--color-accent);" aria-hidden="true">
+                  <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                    <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                    <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                    <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                    <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+                  </svg>
+                </div>
+                <p class="qr-card-venue">Yared's Kitchen</p>
+                <p class="qr-card-venue-ethiopic">ያሬድ የምግብ ቤት</p>
+                <div class="qr-code-wrapper" aria-label="QR placeholder - not scannable">
+                  <svg viewBox="-16 -16 132 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="-16" y="-16" width="132" height="132" fill="#fff"/>
+                    <!-- Simplified QR pattern -->
+                    <g fill="#1f1a17">
+                      <rect x="4" y="4" width="28" height="28"/>
+                      <rect x="68" y="4" width="28" height="28"/>
+                      <rect x="4" y="68" width="28" height="28"/>
+                      <rect x="10" y="10" width="8" height="8"/>
+                      <rect x="22" y="10" width="8" height="8"/>
+                      <rect x="10" y="22" width="8" height="8"/>
+                      <rect x="74" y="10" width="8" height="8"/>
+                      <rect x="86" y="10" width="8" height="8"/>
+                      <rect x="74" y="22" width="8" height="8"/>
+                      <rect x="10" y="74" width="8" height="8"/>
+                      <rect x="22" y="74" width="8" height="8"/>
+                      <rect x="10" y="86" width="8" height="8"/>
+                    </g>
+                    <!-- Timing patterns -->
+                    <g fill="#1f1a17">
+                      <rect x="32" y="4" width="4" height="4"/>
+                      <rect x="36" y="4" width="4" height="4"/>
+                      <rect x="40" y="4" width="4" height="4"/>
+                      <rect x="44" y="4" width="4" height="4"/>
+                      <rect x="48" y="4" width="4" height="4"/>
+                      <rect x="52" y="4" width="4" height="4"/>
+                      <rect x="4" y="32" width="4" height="4"/>
+                      <rect x="4" y="36" width="4" height="4"/>
+                      <rect x="4" y="40" width="4" height="4"/>
+                      <rect x="4" y="44" width="4" height="4"/>
+                      <rect x="4" y="48" width="4" height="4"/>
+                      <rect x="4" y="52" width="4" height="4"/>
+                    </g>
+                    <!-- Data modules (simplified) -->
+                    <g fill="#1f1a17" opacity="0.7">
+                      <rect x="14" y="14" width="2" height="2"/>
+                      <rect x="18" y="14" width="2" height="2"/>
+                      <rect x="22" y="14" width="2" height="2"/>
+                      <rect x="14" y="18" width="2" height="2"/>
+                      <rect x="22" y="18" width="2" height="2"/>
+                      <rect x="14" y="22" width="2" height="2"/>
+                      <rect x="18" y="22" width="2" height="2"/>
+                      <rect x="22" y="22" width="2" height="2"/>
+                    </g>
+                  </svg>
+                </div>
+                <p class="qr-card-caption">Scan for menu</p>
+                <p class="qr-card-url">maedmenu.vercel.app/m/yareds-kitchen</p>
+                <p class="qr-card-footer">QR placeholder · A6 · 105×148 mm · 4-module quiet zone</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" aria-hidden="true">
+
+  <!-- ============================================================
+       SECTION 3: PUBLIC MENU — WITH PHOTOS
+       ============================================================ -->
+  <section id="menu-with-photos" class="section" aria-labelledby="menu-photos-title">
+    <div class="container">
+      <header class="section-header">
+        <h1 id="menu-photos-title" class="section-title">Public Menu Template — With Item Photos</h1>
+        <p class="section-subtitle">Full-width layout showing venue header, sticky category chips, and item cards with photo placeholders</p>
+      </header>
+
+      <div class="card overflow-hidden" style="max-width: 480px; margin: 0 auto;">
+        <!-- Venue Header -->
+        <header class="px-6 py-6 border-b" style="border-color: var(--color-border); background: var(--color-paper-dark);">
+          <div class="flex items-start justify-between gap-4 mb-4">
+            <div class="flex items-center gap-4">
+              <div class="mark" style="width: 56px; height: 56px; color: var(--color-accent); flex-shrink: 0;">
+                <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                  <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                  <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                  <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="font-display text-2xl font-semibold text-coffee">Yared's Kitchen</h2>
+                <p class="font-ethiopic text-lg text-coffee-light mt-1">ያሬድ የምግብ ቤት</p>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-sm text-coffee-light">
+            <span class="flex items-center gap-1">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 12.5s4-3.6 4-7A4 4 0 0 0 3 5.5c0 3.4 4 7 4 7z"/><circle cx="7" cy="5.5" r="1.5"/></svg>
+              Bole, Addis Ababa
+            </span>
+            <span class="flex items-center gap-1">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 2.5h2l1 2.5-1.5 1a8 8 0 0 0 3.5 3.5l1-1.5 2.5 1v2a1 1 0 0 1-1 1A10 10 0 0 1 2 3.5a1 1 0 0 1 1-1z"/></svg>
+              +251 11 555 0123
+            </span>
+            <span class="flex items-center gap-1">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="3"/><circle cx="7" cy="7" r="2.5"/><circle cx="10.5" cy="3.5" r=".5" fill="currentColor"/></svg>
+              @yaredskitchen
+            </span>
+          </div>
+        </header>
+
+        <!-- Sticky Category Chips + item list share one scroll container -->
+        <div class="max-h-[60vh] overflow-y-auto">
+          <nav class="category-chips px-4 py-3 sticky top-0 z-10" style="background: var(--color-paper); border-bottom: 1px solid var(--color-border);" role="tablist" aria-label="Menu categories">
+            <button class="category-chip active" role="tab" aria-selected="true">All</button>
+            <button class="category-chip" role="tab" aria-selected="false">Appetizers</button>
+            <button class="category-chip" role="tab" aria-selected="false">Mains</button>
+            <button class="category-chip" role="tab" aria-selected="false">Vegetarian</button>
+            <button class="category-chip" role="tab" aria-selected="false">Drinks</button>
+            <button class="category-chip" role="tab" aria-selected="false">Desserts</button>
+          </nav>
+
+          <!-- Menu Items List -->
+          <div class="px-4 py-4 space-y-4">
+          <!-- Item 1 -->
+          <article class="item-card with-photo">
+            <div class="item-photo-placeholder" aria-label="Doro Wat photo placeholder">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Doro Wat</h3>
+                <span class="item-price">ETB 320</span>
+              </div>
+              <p class="item-name-ethiopic">ዶሮ ወጥ</p>
+              <p class="item-description">Ethiopia's national dish — chicken stewed in berbere spice, onions, and niter kibbeh, served with a boiled egg.</p>
+              <div class="item-tags">
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Item 2 -->
+          <article class="item-card with-photo">
+            <div class="item-photo-placeholder" aria-label="Misir Wat photo placeholder">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Misir Wat</h3>
+                <span class="item-price">ETB 180</span>
+              </div>
+              <p class="item-name-ethiopic">ምስር ወጥ</p>
+              <p class="item-description">Red lentils simmered in berbere, garlic, ginger, and cardamom. Rich, spicy, and deeply satisfying.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+                <span class="badge badge-vegan">Vegan</span>
+                <span class="badge badge-fasting">Fasting</span>
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Item 3 (Sold Out) -->
+          <article class="item-card with-photo item-sold-out">
+            <div class="item-photo-placeholder" aria-label="Kitfo photo placeholder - sold out">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Kitfo</h3>
+                <span class="item-price">ETB 450</span>
+              </div>
+              <p class="item-name-ethiopic">ክትፎ</p>
+              <p class="item-description">Minced raw beef warmed in niter kibbeh with mitmita spice. Served with ayib cheese and gomen.</p>
+              <div class="item-tags">
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+              <span class="sold-out-badge">Sold Out</span>
+            </div>
+          </article>
+
+          <!-- Item 4 -->
+          <article class="item-card with-photo">
+            <div class="item-photo-placeholder" aria-label="Tibs photo placeholder">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Tibs</h3>
+                <span class="item-price">ETB 380</span>
+              </div>
+              <p class="item-name-ethiopic">ጥብስ</p>
+              <p class="item-description">Sautéed beef with rosemary, garlic, onions, and jalapeños. Served sizzling hot with injera.</p>
+              <div class="item-tags">
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Item 5 -->
+          <article class="item-card with-photo">
+            <div class="item-photo-placeholder" aria-label="Gomen photo placeholder">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Gomen</h3>
+                <span class="item-price">ETB 140</span>
+              </div>
+              <p class="item-name-ethiopic">ጎመን</p>
+              <p class="item-description">Collard greens sautéed with garlic, ginger, and onions. A classic vegetarian side.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+                <span class="badge badge-vegan">Vegan</span>
+                <span class="badge badge-gluten-free">Gluten-free</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Item 6 -->
+          <article class="item-card with-photo">
+            <div class="item-photo-placeholder" aria-label="Tej photo placeholder">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Tej (Honey Wine)</h3>
+                <span class="item-price">ETB 120</span>
+              </div>
+              <p class="item-name-ethiopic">ጠጅ</p>
+              <p class="item-description">Traditional Ethiopian mead made from honey, water, and gesho leaves. Sweet, floral, lightly effervescent.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegan">Vegan</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Item 7 -->
+          <article class="item-card with-photo">
+            <div class="item-photo-placeholder" aria-label="Buna photo placeholder">📷</div>
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Buna (Coffee Ceremony)</h3>
+                <span class="item-price">ETB 80</span>
+              </div>
+              <p class="item-name-ethiopic">ቡና</p>
+              <p class="item-description">Traditional Ethiopian coffee ceremony — roasted, ground, and brewed fresh at your table with popcorn.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegan">Vegan</span>
+              </div>
+            </div>
+          </article>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="px-6 py-4 border-t text-center" style="border-color: var(--color-border); background: var(--color-paper-dark);">
+          <p class="font-ui text-xs text-coffee-light">Updated <time datetime="2026-11-23">November 23, 2026</time></p>
+          <p class="font-ui text-xs text-coffee-light mt-1">Powered by <a href="#" class="font-semibold text-accent hover:underline">maed</a></p>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" aria-hidden="true">
+
+  <!-- ============================================================
+       SECTION 4: PUBLIC MENU — WITHOUT PHOTOS
+       ============================================================ -->
+  <section id="menu-no-photos" class="section" aria-labelledby="menu-no-photos-title">
+    <div class="container">
+      <header class="section-header">
+        <h1 id="menu-no-photos-title" class="section-title">Public Menu Template — Without Item Photos</h1>
+        <p class="section-subtitle">Compact layout for venues without photography — clean typography, same information density</p>
+      </header>
+
+      <div class="card overflow-hidden" style="max-width: 480px; margin: 0 auto;">
+        <!-- Venue Header (compact) -->
+        <header class="px-6 py-4 border-b" style="border-color: var(--color-border); background: var(--color-paper-dark);">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="mark" style="width: 40px; height: 40px; color: var(--color-accent);">
+                <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                  <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                  <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                  <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="font-display text-xl font-semibold text-coffee">Selam Café</h2>
+                <p class="font-ethiopic text-base text-coffee-light">ሰላም ካፌ</p>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-sm text-coffee-light mt-2">
+            <span>Piazza, Addis Ababa</span>
+            <span aria-hidden="true">·</span>
+            <span>+251 11 555 0199</span>
+          </div>
+        </header>
+
+        <!-- Sticky Category Chips + item list share one scroll container -->
+        <div class="max-h-[65vh] overflow-y-auto">
+          <nav class="category-chips px-4 py-2 sticky top-0 z-10" style="background: var(--color-paper); border-bottom: 1px solid var(--color-border);" role="tablist" aria-label="Menu categories">
+            <button class="category-chip active" role="tab" aria-selected="true">All</button>
+            <button class="category-chip" role="tab" aria-selected="false">Breakfast</button>
+            <button class="category-chip" role="tab" aria-selected="false">Lunch</button>
+            <button class="category-chip" role="tab" aria-selected="false">Drinks</button>
+            <button class="category-chip" role="tab" aria-selected="false">Pastries</button>
+          </nav>
+
+          <!-- Menu Items List (no photos) -->
+          <div class="px-4 py-4 space-y-3">
+          <article class="item-card">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Ful Medames</h3>
+                <span class="item-price">ETB 90</span>
+              </div>
+              <p class="item-name-ethiopic">ፉል ሜዳሜስ</p>
+              <p class="item-description">Slow-cooked fava beans with olive oil, lemon, cumin, and fresh herbs. Served with warm injera.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+                <span class="badge badge-vegan">Vegan</span>
+                <span class="badge badge-gluten-free">Gluten-free</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="item-card">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Chechebsa (Kita Firfir)</h3>
+                <span class="item-price">ETB 110</span>
+              </div>
+              <p class="item-name-ethiopic">ጨጨብሳ</p>
+              <p class="item-description">Shredded flatbread pan-fried in niter kibbeh and berbere, mixed with honey and yogurt. Spicy-sweet breakfast favorite.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="item-card item-sold-out">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Genfo</h3>
+                <span class="item-price">ETB 85</span>
+              </div>
+              <p class="item-name-ethiopic">ገንፎ</p>
+              <p class="item-description">Barley flour porridge with a center of niter kibbeh and berbere. Eaten by dipping the edges into the spiced butter.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+              <span class="sold-out-badge">Sold Out</span>
+            </div>
+          </article>
+
+          <article class="item-card">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Injera Fitfit</h3>
+                <span class="item-price">ETB 100</span>
+              </div>
+              <p class="item-name-ethiopic">እንጀራ ፍትፍት</p>
+              <p class="item-description">Shredded injera tossed in berbere-spiced niter kibbeh with onions and tomatoes. Tangy, spicy, comforting.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+                <span class="badge badge-vegan">Vegan</span>
+                <span class="badge badge-spicy">Spicy</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="item-card">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Macchiato</h3>
+                <span class="item-price">ETB 35</span>
+              </div>
+              <p class="item-name-ethiopic">ማኪያቶ</p>
+              <p class="item-description">Ethiopian espresso with a dollop of steamed milk. Rich, bold, perfectly balanced.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="item-card">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Spiced Tea (Chai)</h3>
+                <span class="item-price">ETB 30</span>
+              </div>
+              <p class="item-name-ethiopic">ሻይ</p>
+              <p class="item-description">Black tea brewed with cinnamon, cardamom, cloves, and ginger. Served with honey on the side.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegan">Vegan</span>
+                <span class="badge badge-gluten-free">Gluten-free</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="item-card">
+            <div class="item-content">
+              <div class="item-header">
+                <h3 class="item-name">Ambasha (Sweet Bread)</h3>
+                <span class="item-price">ETB 45</span>
+              </div>
+              <p class="item-name-ethiopic">አምባሻ</p>
+              <p class="item-description">Traditional celebratory bread — slightly sweet, cardamom-scented, with a decorative cross pattern.</p>
+              <div class="item-tags">
+                <span class="badge badge-vegetarian">Vegetarian</span>
+              </div>
+            </div>
+          </article>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="px-6 py-4 border-t text-center" style="border-color: var(--color-border); background: var(--color-paper-dark);">
+          <p class="font-ui text-xs text-coffee-light">Updated <time datetime="2026-11-23">November 23, 2026</time></p>
+          <p class="font-ui text-xs text-coffee-light mt-1">Powered by <a href="#" class="font-semibold text-accent hover:underline">maed</a></p>
+        </footer>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" aria-hidden="true">
+
+  <!-- ============================================================
+       SECTION 5: A6 QR PRINT CARD
+       ============================================================ -->
+  <section id="qr-card" class="section" aria-labelledby="qr-card-title">
+    <div class="container">
+      <header class="section-header">
+        <h1 id="qr-card-title" class="section-title">A6 QR Print Card</h1>
+        <p class="section-subtitle">105 × 148 mm at 300 DPI — venue logo, QR placeholder with 4-module quiet zone, short URL, and print specs</p>
+      </header>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+        <!-- Portrait Card -->
+        <div class="card p-8 flex flex-col items-center">
+          <h3 class="font-display text-xl font-semibold text-coffee mb-6">Portrait (Default)</h3>
+          <div class="qr-card mx-auto" role="img" aria-label="A6 QR card for Yared's Kitchen - portrait orientation">
+            <div class="qr-card-inner">
+              <div class="mark qr-card-logo" style="color: var(--color-accent);" aria-hidden="true">
+                <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                  <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                  <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                  <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                  <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+                </svg>
+              </div>
+              <p class="qr-card-venue">Yared's Kitchen</p>
+              <p class="qr-card-venue-ethiopic">ያሬድ የምግብ ቤት</p>
+              <div class="qr-code-wrapper" aria-label="QR placeholder - not scannable">
+                <svg viewBox="-16 -16 132 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect x="-16" y="-16" width="132" height="132" fill="#fff"/>
+                  <!-- Finder patterns (3 corners) -->
+                  <g fill="#1f1a17">
+                    <!-- Top-left -->
+                    <rect x="4" y="4" width="28" height="28"/>
+                    <rect x="10" y="10" width="8" height="8"/>
+                    <rect x="10" y="22" width="8" height="8"/>
+                    <rect x="22" y="10" width="8" height="8"/>
+                    <rect x="22" y="22" width="8" height="8"/>
+                    <!-- Top-right -->
+                    <rect x="68" y="4" width="28" height="28"/>
+                    <rect x="74" y="10" width="8" height="8"/>
+                    <rect x="74" y="22" width="8" height="8"/>
+                    <rect x="86" y="10" width="8" height="8"/>
+                    <rect x="86" y="22" width="8" height="8"/>
+                    <!-- Bottom-left -->
+                    <rect x="4" y="68" width="28" height="28"/>
+                    <rect x="10" y="74" width="8" height="8"/>
+                    <rect x="10" y="86" width="8" height="8"/>
+                    <rect x="22" y="74" width="8" height="8"/>
+                    <rect x="22" y="86" width="8" height="8"/>
+                  </g>
+                  <!-- Timing patterns -->
+                  <g fill="#1f1a17">
+                    <rect x="32" y="4" width="4" height="4"/>
+                    <rect x="36" y="4" width="4" height="4"/>
+                    <rect x="40" y="4" width="4" height="4"/>
+                    <rect x="44" y="4" width="4" height="4"/>
+                    <rect x="48" y="4" width="4" height="4"/>
+                    <rect x="52" y="4" width="4" height="4"/>
+                    <rect x="4" y="32" width="4" height="4"/>
+                    <rect x="4" y="36" width="4" height="4"/>
+                    <rect x="4" y="40" width="4" height="4"/>
+                    <rect x="4" y="44" width="4" height="4"/>
+                    <rect x="4" y="48" width="4" height="4"/>
+                    <rect x="4" y="52" width="4" height="4"/>
+                  </g>
+                  <!-- Alignment pattern (bottom-right area) -->
+                  <g fill="#1f1a17">
+                    <rect x="68" y="68" width="20" height="20"/>
+                    <rect x="72" y="72" width="12" height="12" fill="#fff"/>
+                    <rect x="76" y="76" width="4" height="4"/>
+                  </g>
+                  <!-- Data modules (simplified representation) -->
+                  <g fill="#1f1a17" opacity="0.65">
+                    <rect x="14" y="14" width="2" height="2"/>
+                    <rect x="18" y="14" width="2" height="2"/>
+                    <rect x="22" y="14" width="2" height="2"/>
+                    <rect x="14" y="18" width="2" height="2"/>
+                    <rect x="22" y="18" width="2" height="2"/>
+                    <rect x="14" y="22" width="2" height="2"/>
+                    <rect x="18" y="22" width="2" height="2"/>
+                    <rect x="22" y="22" width="2" height="2"/>
+                    <rect x="56" y="14" width="2" height="2"/>
+                    <rect x="60" y="14" width="2" height="2"/>
+                    <rect x="56" y="18" width="2" height="2"/>
+                    <rect x="60" y="18" width="2" height="2"/>
+                    <rect x="14" y="56" width="2" height="2"/>
+                    <rect x="18" y="56" width="2" height="2"/>
+                    <rect x="14" y="60" width="2" height="2"/>
+                    <rect x="18" y="60" width="2" height="2"/>
+                  </g>
+                  <!-- Version info area (simplified) -->
+                  <g fill="#1f1a17" opacity="0.5">
+                    <rect x="56" y="56" width="2" height="2"/>
+                    <rect x="58" y="56" width="2" height="2"/>
+                    <rect x="60" y="56" width="2" height="2"/>
+                    <rect x="56" y="58" width="2" height="2"/>
+                    <rect x="60" y="58" width="2" height="2"/>
+                    <rect x="56" y="60" width="2" height="2"/>
+                    <rect x="58" y="60" width="2" height="2"/>
+                    <rect x="60" y="60" width="2" height="2"/>
+                  </g>
+                  <!-- Quiet zone indicator (visual only - 4 modules) -->
+                  <g stroke="#d94826" stroke-width="0.5" fill="none" stroke-dasharray="1,2" opacity="0.5">
+                    <rect x="-16" y="-16" width="132" height="132"/>
+                  </g>
+                </svg>
+              </div>
+              <p class="qr-card-caption">Scan for menu</p>
+              <p class="qr-card-url">maedmenu.vercel.app/m/yareds-kitchen</p>
+              <p class="qr-card-footer">QR placeholder (not scannable) · A6 105×148 mm · 300 DPI · 4-module quiet zone · Level H</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Landscape Card Variant -->
+        <div class="card p-8 flex flex-col items-center">
+          <h3 class="font-display text-xl font-semibold text-coffee mb-6">Landscape Variant</h3>
+          <div class="qr-card" style="width: min(148mm, 100%); aspect-ratio: 148 / 105;" role="img" aria-label="A6 QR card for Selam Café - landscape orientation">
+            <div class="qr-card-inner" style="flex-direction: row; text-align: left; justify-content: space-between; padding: var(--space-6) var(--space-8);">
+              <div class="flex-1">
+                <div class="mark qr-card-logo" style="color: var(--color-accent); margin-bottom: var(--space-2);" aria-hidden="true">
+                  <svg class="mark-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="4" y="8" width="24" height="2" rx="1" fill="currentColor"/>
+                    <rect x="6" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                    <rect x="24" y="10" width="2" height="18" rx="1" fill="currentColor"/>
+                    <path d="M8 8 C8 4 24 4 24 8" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+                    <circle cx="16" cy="22" r="1.5" fill="currentColor" opacity="0.5"/>
+                  </svg>
+                </div>
+                <p class="qr-card-venue" style="font-size: var(--text-xl); margin-bottom: var(--space-1);">Selam Café</p>
+                <p class="qr-card-venue-ethiopic" style="font-size: var(--text-base); margin-bottom: var(--space-4);">ሰላም ካፌ</p>
+                <p class="qr-card-caption" style="margin-bottom: var(--space-1);">Scan for menu</p>
+                <p class="qr-card-url">maedmenu.vercel.app/m/selam-cafe</p>
+                <p class="qr-card-footer" style="margin-top: var(--space-2);">QR placeholder · 4-module quiet zone · Level H</p>
+              </div>
+              <div class="qr-code-wrapper" style="width: 132px; height: 132px; flex-shrink: 0;" aria-label="QR placeholder - not scannable">
+                <svg viewBox="-16 -16 132 132" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect x="-16" y="-16" width="132" height="132" fill="#fff"/>
+                  <g fill="#1f1a17">
+                    <rect x="4" y="4" width="28" height="28"/>
+                    <rect x="10" y="10" width="8" height="8"/>
+                    <rect x="10" y="22" width="8" height="8"/>
+                    <rect x="22" y="10" width="8" height="8"/>
+                    <rect x="22" y="22" width="8" height="8"/>
+                    <rect x="68" y="4" width="28" height="28"/>
+                    <rect x="74" y="10" width="8" height="8"/>
+                    <rect x="74" y="22" width="8" height="8"/>
+                    <rect x="86" y="10" width="8" height="8"/>
+                    <rect x="86" y="22" width="8" height="8"/>
+                    <rect x="4" y="68" width="28" height="28"/>
+                    <rect x="10" y="74" width="8" height="8"/>
+                    <rect x="10" y="86" width="8" height="8"/>
+                    <rect x="22" y="74" width="8" height="8"/>
+                    <rect x="22" y="86" width="8" height="8"/>
+                  </g>
+                  <g fill="#1f1a17">
+                    <rect x="32" y="4" width="4" height="4"/>
+                    <rect x="36" y="4" width="4" height="4"/>
+                    <rect x="40" y="4" width="4" height="4"/>
+                    <rect x="44" y="4" width="4" height="4"/>
+                    <rect x="48" y="4" width="4" height="4"/>
+                    <rect x="52" y="4" width="4" height="4"/>
+                    <rect x="4" y="32" width="4" height="4"/>
+                    <rect x="4" y="36" width="4" height="4"/>
+                    <rect x="4" y="40" width="4" height="4"/>
+                    <rect x="4" y="44" width="4" height="4"/>
+                    <rect x="4" y="48" width="4" height="4"/>
+                    <rect x="4" y="52" width="4" height="4"/>
+                  </g>
+                  <g fill="#1f1a17" opacity="0.65">
+                    <rect x="14" y="14" width="2" height="2"/>
+                    <rect x="18" y="14" width="2" height="2"/>
+                    <rect x="56" y="14" width="2" height="2"/>
+                    <rect x="14" y="56" width="2" height="2"/>
+                    <rect x="18" y="56" width="2" height="2"/>
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Technical Specs -->
+      <div class="card p-8">
+        <h3 class="font-display text-xl font-semibold text-coffee mb-6">Print Production Specs</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 text-sm">
+          <div class="p-4 bg-paper-dark rounded-lg border" style="background: var(--color-paper-dark); border-color: var(--color-border);">
+            <h4 class="font-ui font-semibold text-coffee mb-2">Dimensions</h4>
+            <ul class="space-y-1 text-coffee-light font-ui">
+              <li>Trim: 105 × 148 mm (A6)</li>
+              <li>Bleed: +3 mm each side</li>
+              <li>Safe zone: 5 mm inside trim</li>
+              <li>Pixels @ 300 DPI: 1240 × 1748</li>
+            </ul>
+          </div>
+          <div class="p-4 bg-paper-dark rounded-lg border" style="background: var(--color-paper-dark); border-color: var(--color-border);">
+            <h4 class="font-ui font-semibold text-coffee mb-2">QR Code</h4>
+            <ul class="space-y-1 text-coffee-light font-ui">
+              <li>Error correction: Level H (~30%)</li>
+              <li>Quiet zone: 4 modules (ISO min)</li>
+              <li>Download: SVG + high-res PNG</li>
+              <li>Module size: ≥0.35 mm for scanning</li>
+            </ul>
+          </div>
+          <div class="p-4 bg-paper-dark rounded-lg border" style="background: var(--color-paper-dark); border-color: var(--color-border);">
+            <h4 class="font-ui font-semibold text-coffee mb-2">Typography</h4>
+            <ul class="space-y-1 text-coffee-light font-ui">
+              <li>Venue: Playfair Display</li>
+              <li>Ethiopic: Noto Sans Ethiopic</li>
+              <li>UI/URL: DM Sans</li>
+              <li>All weights: 400/500/700</li>
+            </ul>
+          </div>
+          <div class="p-4 bg-paper-dark rounded-lg border" style="background: var(--color-paper-dark); border-color: var(--color-border);">
+            <h4 class="font-ui font-semibold text-coffee mb-2">Color & Output</h4>
+            <ul class="space-y-1 text-coffee-light font-ui">
+              <li>Dark QR on light paper</li>
+              <li>No center logo</li>
+              <li>Uncoated stock recommended</li>
+              <li>Browser print-to-PDF (fallback)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" aria-hidden="true">
+
+  <!-- ============================================================
+       SECTION 6: HOW IT WORKS — ONE SCREEN
+       ============================================================ -->
+  <section id="how-it-works" class="section" style="background: var(--color-paper-dark);" aria-labelledby="how-title">
+    <div class="container">
+      <header class="section-header">
+        <h1 id="how-title" class="section-title">How It Works</h1>
+        <p class="section-subtitle">Three steps from empty table to live menu — no code, no app, no friction</p>
+      </header>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Step 1 -->
+        <article class="how-it-works-step">
+          <div class="step-number">1</div>
+          <div class="step-content">
+            <h3>Create your menu</h3>
+            <p>Type dishes, upload photos, set prices. Write in Amharic, Tigrinya, or English — Noto Sans Ethiopic renders beautifully on every screen. Organize with categories: Mains, Vegetarian, Drinks, Desserts.</p>
+          </div>
+        </article>
+
+        <!-- Step 2 -->
+        <article class="how-it-works-step">
+          <div class="step-number">2</div>
+          <div class="step-content">
+            <h3>Print QR cards</h3>
+            <p>Generate A6 cards with your venue name, logo, and a scannable QR code. Level H error correction survives spills and wear. Print on uncoated stock, place on tables, walls, or takeaway bags.</p>
+          </div>
+        </article>
+
+        <!-- Step 3 -->
+        <article class="how-it-works-step">
+          <div class="step-number">3</div>
+          <div class="step-content">
+            <h3>Guests scan & browse</h3>
+            <p>No app download. Camera opens your live menu instantly. Sold-out items gray out in real time. Updates propagate in seconds — change a price, add a special, mark an item sold out — done.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Visual flow indicator -->
+      <div class="flex justify-center gap-4 mt-12" aria-hidden="true">
+        <div class="w-16 h-px" style="background: var(--color-border);"></div>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        <div class="w-16 h-px" style="background: var(--color-border);"></div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" aria-hidden="true">
+
+  <!-- ============================================================
+       FOOTER
+       ============================================================ -->
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a href="#brand" class="wordmark" style="font-size: var(--text-xl);" aria-label="maed home">
+          <span class="wordmark-main">maed</span>
+          <span class="wordmark-sub">ማዕድ</span>
+        </a>
+      </div>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="#brand" class="footer-link">Brand</a>
+        <a href="#landing" class="footer-link">Landing</a>
+        <a href="#menu-with-photos" class="footer-link">Menu + Photos</a>
+        <a href="#menu-no-photos" class="footer-link">Menu (No Photos)</a>
+        <a href="#qr-card" class="footer-link">QR Card</a>
+        <a href="#how-it-works" class="footer-link">How It Works</a>
+      </nav>
+      <p class="font-ui text-xs text-coffee-light">Prototype · Direction A: Warm Editorial · <a href="https://github.com/segni-gutema/maed/issues/7" target="_blank" rel="noopener" class="font-semibold text-accent hover:underline">Issue #7</a></p>
+    </div>
+  </footer>
+
+  <script>
+    // Simple navigation highlighting
+    const navLinks = document.querySelectorAll('.prototype-nav-link');
+    const sections = document.querySelectorAll('section[id]');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          navLinks.forEach(link => {
+            link.classList.toggle('active', link.dataset.section === id);
+          });
+        }
+      });
+    }, { rootMargin: '-20% 0px -60% 0px', threshold: 0 });
+
+    sections.forEach(section => observer.observe(section));
+
+    // Smooth scroll for nav links
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = document.querySelector(link.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    // Category chip interaction
+    document.querySelectorAll('.category-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const container = chip.closest('.category-chips');
+        if (container) {
+          container.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
+        }
+        chip.classList.add('active');
+      });
+    });
+
+    // Log the final Direction A token values for reference
+    console.log('%c maed Prototype — Direction A: Warm & Appetizing ', 'background: #1f1a17; color: #fffbf5; padding: 8px 16px; border-radius: 8px; font-size: 14px;');
+    console.table({
+      '--color-paper': '#FFFBF5',
+      '--color-surface': '#FFFFFF',
+      '--color-coffee': '#1F1A17',
+      '--color-accent': '#D94826',
+      '--color-secondary': '#E88D2A',
+      '--color-accent-light': '#FDEDE8',
+      '--color-border': '#EADFD6',
+      '--color-sold-out': '#9A8A7A',
+      '--font-display': 'Playfair Display',
+      '--font-ui': 'DM Sans',
+      '--font-ethiopic': 'Noto Sans Ethiopic',
+    });
+  </script>
+</body>
+</html>
