@@ -1,0 +1,3161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>maed — Owner dashboard prototype (#8)</title>
+  <!--
+    THROWAWAY PROTOTYPE for issue #8. Not production code.
+    Question: what are the mobile-first screens for signup -> onboarding -> menu editing
+    -> publish -> QR, and do they feel easy on a phone?
+    Variants: navigation shell = hub (no persistent nav) vs tabs (bottom nav).
+    Brand tokens are taken from the approved Direction A prototype (#7).
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #FFFBF5;
+      --paper-dark: #F7F1E8;
+      --surface: #FFFFFF;
+      --coffee: #1F1A17;
+      --coffee-light: #5C4B42;
+      --muted: #7A6A60;
+      --accent: #D94826;
+      --accent-hover: #B93A1D;
+      --accent-press: #A33218;
+      --accent-light: #FDEDE8;
+      --secondary: #E88D2A;
+      --secondary-light: #FDF3E3;
+      --secondary-ink: #8A4A12;
+      --border: #EADFD6;
+      --border-strong: #D8C9BC;
+      --sold-out: #9A8A7A;
+      --live: #2F6B3A;
+      --live-bg: #EAF5EC;
+      --live-border: #CBE6D1;
+      --danger: #B3261E;
+      --danger-bg: #FDECEA;
+      --shadow-sm: 0 1px 2px rgba(31, 26, 23, .06);
+      --shadow-md: 0 4px 14px rgba(31, 26, 23, .08);
+      --shadow-lg: 0 24px 70px rgba(31, 26, 23, .22);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 22px;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-ui: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-ethiopic: 'Noto Sans Ethiopic', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--coffee);
+      background: var(--paper-dark);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent-hover); }
+    h1, h2, h3, h4, p { margin: 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* ---------- stage + phone frame ---------- */
+    .stage {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      gap: 44px;
+      align-items: start;
+    }
+    .phone-wrap { display: flex; justify-content: center; padding: 6px 0 40px; }
+    .phone {
+      position: relative;
+      width: 390px;
+      height: min(844px, calc(100dvh - 92px));
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--paper);
+      border: 10px solid #1B1714;
+      border-radius: 48px;
+      box-shadow: var(--shadow-lg), inset 0 0 0 1px rgba(255,255,255,.12);
+    }
+    .phone::after {
+      content: '';
+      position: absolute;
+      z-index: 120;
+      top: 11px;
+      left: 50%;
+      width: 112px;
+      height: 26px;
+      border-radius: 999px;
+      background: #1B1714;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .phone-status {
+      flex: 0 0 auto;
+      height: 44px;
+      padding: 0 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--coffee);
+      background: var(--paper);
+      position: relative;
+      z-index: 121;
+    }
+    .status-icons { display: flex; align-items: center; gap: 5px; }
+    .status-icons svg { display: block; }
+    .app {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+    }
+
+    /* ---------- screen primitives ---------- */
+    .screen { position: relative; height: 100%; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
+    .scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 20px 28px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    .scroll::-webkit-scrollbar { width: 4px; }
+    .scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    .screen-footer {
+      flex: 0 0 auto;
+      padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+      background: var(--paper);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .screen-footer .row { display: flex; gap: 8px; }
+    .screen-footer .row > .btn { flex: 1; }
+
+    .app-header {
+      flex: 0 0 auto;
+      min-height: 56px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--paper);
+    }
+    .header-left, .header-right { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .header-left { flex: 1 1 auto; min-width: 0; }
+    .header-right { flex: 0 0 auto; }
+    .header-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .header-spacer { flex: 1 1 auto; }
+    .home-header { padding-top: 10px; }
+    .home-header .header-left { gap: 8px; }
+
+    .wordmark { display: inline-flex; align-items: baseline; gap: 2px; color: var(--coffee); text-decoration: none; }
+    .wordmark-main { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+    .wordmark-sub { font-family: var(--font-ethiopic); color: var(--accent-hover); font-weight: 500; line-height: 1; }
+    .wordmark-sm .wordmark-main { font-size: 23px; }
+    .wordmark-sm .wordmark-sub { font-size: 13px; }
+    .wordmark-xs .wordmark-main { font-size: 18px; }
+    .wordmark-xs .wordmark-sub { font-size: 10px; }
+
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: grid; place-items: center;
+      border: 1px solid var(--border-strong);
+      background: var(--accent-light);
+      color: var(--accent-hover);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .icon-btn {
+      width: 44px; height: 44px; flex: 0 0 auto;
+      display: inline-grid; place-items: center;
+      border: none; border-radius: 50%;
+      background: transparent; color: var(--coffee);
+    }
+    .icon-btn:active { background: var(--paper-dark); }
+    .text-action {
+      min-height: 40px; padding: 0 8px;
+      border: none; background: none;
+      color: var(--accent-hover); font-weight: 600; font-size: 14px;
+    }
+    .icon { display: block; flex: 0 0 auto; }
+
+    /* ---------- type ---------- */
+    .screen-title {
+      font-family: var(--font-display);
+      font-size: 30px;
+      line-height: 1.12;
+      letter-spacing: -.015em;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .screen-title.sm { font-size: 25px; }
+    .lede { color: var(--coffee-light); font-size: 14.5px; line-height: 1.5; margin: 0 0 18px; }
+    .eyebrow {
+      font-size: 10.5px; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .eyebrow.live { color: var(--live); }
+    .small { font-size: 12.5px; }
+    .helper { font-size: 12.5px; line-height: 1.45; color: var(--muted); margin: 0; }
+    .optional { color: var(--muted); font-weight: 400; }
+    .muted { color: var(--muted); }
+    .strong { font-weight: 600; }
+    .danger-text { color: var(--danger); }
+    .center { text-align: center; }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row.between { justify-content: space-between; }
+    .row.gap-8 { gap: 8px; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .mt-8 { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .mb-16 { margin-bottom: 16px; }
+
+    /* ---------- buttons ---------- */
+    .btn {
+      min-height: 48px;
+      padding: 0 18px;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 1.1;
+      text-align: center;
+      text-decoration: none;
+      transition: background .15s ease, border-color .15s ease, transform .1s ease;
+    }
+    .btn:active { transform: scale(.99); }
+    .btn:disabled { cursor: not-allowed; opacity: .55; }
+    .btn-primary { background: var(--accent-hover); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-press); }
+    .btn-secondary { background: var(--surface); color: var(--coffee); border-color: var(--border-strong); }
+    .btn-secondary:hover:not(:disabled) { background: var(--paper-dark); }
+    .btn-ghost { background: transparent; color: var(--coffee); }
+    .btn-ghost:hover:not(:disabled) { background: var(--paper-dark); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-block { width: 100%; }
+    .btn-sm { min-height: 38px; padding: 0 13px; font-size: 13.5px; border-radius: 10px; }
+    .btn-google { background: var(--surface); color: var(--coffee); border-color: var(--border-strong); }
+    .btn-google:hover { background: var(--paper-dark); }
+    .link-btn {
+      border: none; background: none; padding: 0;
+      color: var(--accent-hover); font-weight: 600; text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* ---------- forms ---------- */
+    .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; }
+    .field > label { font-size: 13px; font-weight: 600; color: var(--coffee); }
+    .input, .textarea {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--coffee);
+      font-size: 16px;
+      line-height: 1.35;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .textarea { min-height: 88px; resize: vertical; }
+    .input:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-light);
+    }
+    .input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger); }
+    .input:disabled { background: var(--paper-dark); color: var(--muted); }
+    .field-error { display: flex; align-items: flex-start; gap: 5px; color: var(--danger); font-size: 12.5px; line-height: 1.35; }
+    .field-error .icon { margin-top: 1px; }
+    .password-wrap { position: relative; }
+    .password-wrap .input { padding-right: 48px; }
+    .password-toggle {
+      position: absolute; top: 2px; right: 2px;
+      width: 44px; height: 44px; border: none; border-radius: 10px;
+      background: transparent; color: var(--muted);
+      display: grid; place-items: center;
+    }
+    .slug-box {
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .slug-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+    .slug-domain {
+      display: block;
+      padding: 8px 14px 0;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: .01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slug-box .input {
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      padding-top: 2px;
+      background: transparent;
+    }
+    .slug-box .input:focus { box-shadow: none; }
+    .slug-status { display: flex; align-items: center; gap: 5px; font-size: 12.5px; margin-top: 2px; }
+    .slug-status.ok { color: var(--live); }
+    .slug-status.bad { color: var(--danger); }
+    .checkline { display: flex; align-items: flex-start; gap: 9px; font-size: 12.5px; line-height: 1.4; color: var(--coffee-light); }
+    .checkline input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent-hover); flex: 0 0 auto; }
+    .char-count { align-self: flex-end; font-size: 11px; color: var(--muted); }
+    .price-wrap { position: relative; }
+    .price-wrap > span {
+      position: absolute; top: 50%; left: 14px; transform: translateY(-50%);
+      font-size: 13px; font-weight: 600; color: var(--muted);
+    }
+    .price-wrap .input { padding-left: 46px; }
+
+    /* ---------- cards + badges ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      min-height: 24px; padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: .02em;
+      white-space: nowrap;
+    }
+    .badge-live { background: var(--live-bg); color: var(--live); border: 1px solid var(--live-border); }
+    .badge-live-soft { background: var(--live-bg); color: var(--live); }
+    .badge-draft { background: var(--paper-dark); color: var(--coffee-light); border: 1px solid var(--border); }
+    .badge-preview { background: var(--coffee); color: var(--paper); }
+    .note-card {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--paper-dark);
+      color: var(--coffee-light);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .note-card strong { color: var(--coffee); }
+    .note-card .icon { margin-top: 1px; color: var(--secondary-ink); }
+    .banner {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      line-height: 1.4;
+      margin: 0 0 14px;
+    }
+    .banner-error { background: var(--danger-bg); color: var(--danger); border: 1px solid #F3C9C4; }
+    .banner .icon { margin-top: 1px; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+    /* ---------- progress + checklist ---------- */
+    .progress { height: 7px; border-radius: 999px; background: var(--paper-dark); overflow: hidden; }
+    .progress > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .3s ease; }
+    .progress-card { padding: 14px 16px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 9px; }
+    .checklist-card { padding: 4px 16px; margin: 0 0 14px; }
+    .checklist-card > .row { padding: 10px 0 6px; }
+    .checklist-card.compact { padding: 12px 16px; }
+    .check-row {
+      width: 100%;
+      display: flex; align-items: flex-start; gap: 11px;
+      padding: 13px 0;
+      border: none; border-bottom: 1px solid var(--border);
+      background: transparent; text-align: left;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-row > .icon { margin: 3px 0 0 auto; color: var(--border-strong); }
+    .check-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .check-copy strong { font-size: 14px; font-weight: 600; }
+    .check-copy span { font-size: 12px; color: var(--muted); }
+    .check-row.done .check-copy strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+    .check-row.done .check-copy span { color: var(--sold-out); }
+    .check-dot {
+      width: 26px; height: 26px; flex: 0 0 auto;
+      border: 1.5px solid var(--border-strong); border-radius: 50%;
+      display: grid; place-items: center;
+      color: var(--muted);
+    }
+    .check-dot.done { background: var(--live); border-color: var(--live); color: #fff; }
+    .check-dot.current { background: var(--accent-light); border-color: var(--accent); color: var(--accent-hover); }
+
+    /* ---------- home ---------- */
+    .home-greeting { padding: 8px 0 16px; }
+    .status-row { display: flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+    .menu-summary-card {
+      width: 100%; display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; margin: 0 0 12px;
+      text-align: left;
+    }
+    .menu-summary-card > span:nth-child(2) { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+    .menu-summary-card strong { font-size: 14px; }
+    .menu-summary-card span span { font-size: 12px; color: var(--muted); }
+    .summary-icon { width: 38px; height: 38px; border-radius: 11px; background: var(--secondary-light); color: var(--secondary-ink); display: grid; place-items: center; flex: 0 0 auto; }
+    .live-card { padding: 16px; margin: 0 0 14px; }
+    .link-row {
+      display: flex; align-items: center; gap: 6px;
+      min-height: 44px; margin: 10px 0 12px;
+      padding: 6px 6px 6px 12px;
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--paper);
+    }
+    .link-text { flex: 1; min-width: 0; font-size: 12.5px; color: var(--coffee-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .link-row .icon-btn { width: 34px; height: 34px; color: var(--accent-hover); }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+    .quick-card {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      min-height: 98px; padding: 13px;
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      background: var(--surface); box-shadow: var(--shadow-sm);
+      text-align: left;
+    }
+    .quick-card:active { background: var(--paper-dark); }
+    .quick-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-light); color: var(--accent-hover); margin-bottom: 4px; }
+    .quick-card strong { font-size: 13.5px; }
+    .quick-card > span:last-child { font-size: 11.5px; color: var(--muted); }
+    .feedback-card {
+      width: 100%; display: flex; align-items: center; gap: 11px;
+      padding: 12px 14px; margin: 4px 0 0;
+      border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+      background: transparent; text-align: left;
+    }
+    .feedback-card > span:nth-child(2) { display: flex; flex-direction: column; gap: 1px; flex: 1; }
+    .feedback-card strong { font-size: 13px; }
+    .feedback-card span span { font-size: 11.5px; color: var(--muted); }
+    .feedback-icon { width: 34px; height: 34px; border-radius: 50%; background: var(--secondary-light); color: var(--secondary-ink); display: grid; place-items: center; flex: 0 0 auto; }
+
+    /* ---------- menu editor ---------- */
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 6px 0 14px; }
+    .section-head .screen-title { margin-bottom: 2px; }
+    .live-banner, .draft-banner {
+      display: flex; align-items: center; gap: 7px;
+      padding: 9px 12px; margin: 0 0 14px;
+      border-radius: var(--radius-md);
+      font-size: 12px; line-height: 1.35;
+    }
+    .live-banner { background: var(--live-bg); color: var(--live); border: 1px solid var(--live-border); }
+    .live-banner .link-btn, .draft-banner .link-btn { margin-left: auto; color: inherit; font-size: 12px; }
+    .draft-banner { background: var(--secondary-light); color: var(--secondary-ink); border: 1px solid #F1D9B5; }
+    .category-card {
+      display: flex; align-items: center; gap: 4px;
+      padding: 4px 6px 4px 4px; margin: 0 0 10px;
+      border: 1px solid var(--border); border-radius: var(--radius-lg);
+      background: var(--surface); box-shadow: var(--shadow-sm);
+    }
+    .category-main {
+      flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px;
+      padding: 10px 8px; border: none; border-radius: 12px; background: transparent;
+      text-align: left;
+    }
+    .category-main:active { background: var(--paper-dark); }
+    .cat-thumb { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; background: var(--paper-dark); color: var(--accent-hover); font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+    .cat-info { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+    .cat-info strong { font-size: 14px; }
+    .cat-info span { font-size: 11.5px; color: var(--muted); }
+    .category-main > .icon { color: var(--border-strong); }
+    .cat-more { width: 38px; height: 38px; color: var(--muted); }
+    .add-cat-btn { margin-top: 4px; }
+    .tip-line { display: flex; align-items: flex-start; gap: 6px; margin: 18px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+    .tip-line .icon { margin-top: 1px; }
+
+    /* ---------- item rows ---------- */
+    .item-list { padding: 2px 14px; margin: 0 0 14px; }
+    .item-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .item-row:last-child { border-bottom: none; }
+    .item-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: none; background: transparent; text-align: left; }
+    .item-thumb {
+      width: 54px; height: 54px; flex: 0 0 auto;
+      border-radius: 12px; display: grid; place-items: center;
+      background: var(--paper-dark); color: var(--sold-out);
+      overflow: hidden;
+    }
+    .item-thumb.has-photo { color: rgba(255,255,255,.9); font-family: var(--font-display); font-size: 21px; font-weight: 700; }
+    .item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .item-name { font-size: 14px; font-weight: 600; line-height: 1.25; }
+    .item-meta { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+    .item-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex: 0 0 auto; }
+    .price-btn {
+      min-height: 34px; padding: 0 9px;
+      border: 1px dashed var(--border-strong); border-radius: 8px;
+      background: var(--paper); color: var(--coffee);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    }
+    .price-btn:active { border-color: var(--accent); background: var(--accent-light); }
+    .price-input {
+      width: 86px; min-height: 34px; padding: 0 7px;
+      border: 1.5px solid var(--accent); border-radius: 8px;
+      background: var(--surface); font-size: 13px; font-weight: 600;
+    }
+    .item-row.sold-out .item-main { opacity: .62; }
+    .item-row.sold-out .item-name { text-decoration: line-through; text-decoration-thickness: 1px; }
+    .switch {
+      position: relative; width: 46px; height: 28px; flex: 0 0 auto;
+      border: none; border-radius: 999px; padding: 0;
+      background: var(--border-strong);
+      transition: background .18s ease;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.22);
+      transition: transform .18s ease;
+    }
+    .switch[aria-checked="true"] { background: var(--live); }
+    .switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+    /* ---------- empty + skeleton ---------- */
+    .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 18px; gap: 7px; }
+    .empty-icon { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-dark); color: var(--accent-hover); margin-bottom: 3px; }
+    .empty-state h2 { font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+    .empty-state p { max-width: 260px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .empty-state .btn { margin-top: 8px; }
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip-grid.center { justify-content: center; margin: 4px 0 2px; }
+    .chip {
+      min-height: 36px; padding: 0 12px;
+      border: 1px solid var(--border-strong); border-radius: 999px;
+      background: var(--surface); color: var(--coffee);
+      font-size: 12.5px; font-weight: 500;
+    }
+    .chip:active { background: var(--accent-light); border-color: var(--accent); }
+    .skeleton { background: linear-gradient(90deg, var(--paper-dark) 25%, #FCF7F0 50%, var(--paper-dark) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 10px; }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .skeleton-line { height: 12px; margin-bottom: 10px; }
+    .skeleton-card { height: 76px; margin-bottom: 10px; border-radius: var(--radius-lg); }
+
+    /* ---------- sheet screen (item editor) ---------- */
+    .sheet-screen { position: absolute; inset: 0; z-index: 60; background: var(--paper); animation: slideUp .22s ease; }
+    .sheet-header { border-bottom: 1px solid var(--border); }
+    .sheet-form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .sheet-form .scroll { padding-top: 14px; }
+    .photo-field { margin-bottom: 18px; }
+    .photo-upload {
+      width: 100%; aspect-ratio: 4 / 3; max-height: 190px;
+      border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg);
+      background: var(--paper-dark); color: var(--coffee-light);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      overflow: hidden; position: relative;
+    }
+    .photo-upload > span { font-size: 13px; font-weight: 600; }
+    .photo-upload .helper { font-weight: 400; }
+    .photo-upload.has-photo { border-style: solid; border-color: var(--border); }
+    .photo-gradient { position: absolute; inset: 0; }
+    .photo-change { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(31,26,23,.72); color: #fff; font-size: 11.5px; font-weight: 600; }
+    .tag-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag-chip {
+      min-height: 36px; padding: 0 11px;
+      border: 1px solid var(--border-strong); border-radius: 999px;
+      background: var(--surface); color: var(--coffee-light);
+      font-size: 12px; font-weight: 500;
+    }
+    .tag-chip[aria-pressed="true"] { background: var(--coffee); border-color: var(--coffee); color: var(--paper); }
+    .availability-card { padding: 13px 14px; margin: 4px 0 16px; }
+    .availability-card .row { align-items: center; }
+    .availability-card strong { font-size: 13.5px; }
+    .availability-card .helper { max-width: 220px; }
+
+    /* ---------- QR ---------- */
+    .a6-preview {
+      background: #fff; border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: 16px 18px 14px; margin: 6px 0 14px;
+      display: flex; flex-direction: column; align-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .a6-top { width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .a6-venue { font-size: 11px; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .a6-qr { width: min(220px, 68%); aspect-ratio: 1; padding: 8px; border-radius: 8px; background: #fff; border: 1px solid var(--border); }
+    .a6-qr svg { width: 100%; height: 100%; display: block; }
+    .a6-scan { font-family: var(--font-display); font-size: 16px; font-weight: 600; margin: 10px 0 1px; }
+    .a6-url { font-size: 10.5px; color: var(--muted); word-break: break-all; text-align: center; }
+    .qr-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .instruction-card { padding: 14px 16px; margin-bottom: 12px; }
+    .instruction-card h2 { font-size: 14px; margin-bottom: 6px; }
+    .instruction-card ol { margin: 0 0 8px; padding-left: 18px; color: var(--coffee-light); font-size: 12.5px; line-height: 1.6; }
+    .locked-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px; padding: 34px 18px 24px; }
+    .lock-circle { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-dark); color: var(--coffee-light); margin-bottom: 4px; }
+    .locked-state h2 { font-family: var(--font-display); font-size: 23px; font-weight: 600; }
+    .locked-state p { max-width: 280px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .locked-state .btn { margin-top: 8px; min-width: 220px; }
+
+    /* ---------- settings ---------- */
+    .settings-group { margin: 4px 0 18px; }
+    .settings-group h2 { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 7px 2px; }
+    .settings-list { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); overflow: hidden; }
+    .settings-row {
+      width: 100%; min-height: 50px; padding: 10px 13px;
+      display: flex; align-items: center; gap: 10px;
+      border: none; border-bottom: 1px solid var(--border);
+      background: transparent; text-align: left; font-size: 13.5px;
+    }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row .icon { color: var(--muted); }
+    .settings-row .settings-value { margin-left: auto; font-size: 12px; color: var(--muted); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .settings-row.danger { color: var(--danger); }
+    .settings-row.danger .icon { color: var(--danger); }
+    .settings-foot { text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; margin: 18px 0 4px; }
+    .danger-zone .settings-list { border-color: #F3C9C4; }
+
+    /* ---------- bottom nav ---------- */
+    .bottom-nav {
+      flex: 0 0 auto;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .nav-item {
+      position: relative;
+      min-height: 54px; padding: 4px 2px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      border: none; border-radius: 12px; background: transparent;
+      color: var(--muted); font-size: 10.5px; font-weight: 600;
+    }
+    .nav-item.active { color: var(--accent-hover); background: var(--accent-light); }
+    .nav-lock { position: absolute; top: 4px; right: calc(50% - 17px); width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-dark); color: var(--muted); }
+
+    /* ---------- modals ---------- */
+    .overlay { position: absolute; inset: 0; z-index: 90; display: flex; align-items: flex-end; justify-content: center; }
+    .backdrop { position: absolute; inset: 0; background: rgba(31,26,23,.46); backdrop-filter: blur(2px); }
+    .sheet {
+      position: relative; width: 100%; max-height: 90%;
+      display: flex; flex-direction: column;
+      background: var(--paper);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      box-shadow: 0 -16px 50px rgba(0,0,0,.24);
+      animation: slideUp .22s ease;
+      overflow: hidden;
+    }
+    .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--border-strong); margin: 9px auto 0; flex: 0 0 auto; }
+    .sheet-head { padding: 12px 20px 6px; flex: 0 0 auto; }
+    .sheet-head h2 { font-family: var(--font-display); font-size: 23px; font-weight: 600; line-height: 1.15; margin-bottom: 4px; }
+    .sheet-head .helper { max-width: 320px; }
+    .sheet-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-light); color: var(--accent-hover); margin-bottom: 10px; }
+    .sheet-icon.danger { background: var(--danger-bg); color: var(--danger); }
+    .sheet-icon.success { background: var(--live-bg); color: var(--live); }
+    .sheet-body { padding: 10px 20px 16px; overflow-y: auto; }
+    .sheet-footer {
+      flex: 0 0 auto;
+      padding: 12px 20px calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      display: flex; gap: 8px;
+    }
+    .sheet-footer > .btn { flex: 1; }
+    .sheet-footer.column { flex-direction: column; }
+    .sheet-footer.column > .btn { flex: none; width: 100%; }
+    .summary-box { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 4px 13px; margin-bottom: 14px; }
+    .summary-box .row { min-height: 40px; border-bottom: 1px solid var(--border); font-size: 12.5px; gap: 12px; }
+    .summary-box .row:last-child { border-bottom: none; }
+    .summary-box .row > span { color: var(--muted); flex: 0 0 auto; }
+    .summary-box .row > strong { text-align: right; font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+    .summary-link { color: var(--accent-hover); }
+    .check-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .check-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--coffee-light); }
+    .check-list .icon { color: var(--live); margin-top: 1px; }
+    .warning-box { padding: 12px 14px; border-radius: var(--radius-md); background: var(--danger-bg); border: 1px solid #F3C9C4; color: var(--danger); margin-bottom: 14px; font-size: 12.5px; line-height: 1.45; }
+    .warning-box strong { display: block; font-size: 13.5px; margin-bottom: 2px; }
+    .success-sheet { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 18px 20px 0; }
+    .success-sheet .sheet-icon { width: 62px; height: 62px; }
+    .success-sheet h2 { font-family: var(--font-display); font-size: 27px; font-weight: 600; margin: 2px 0 4px; }
+    .success-sheet p { font-size: 13px; color: var(--muted); max-width: 280px; }
+    .success-sheet .link-row { width: 100%; margin: 12px 0 4px; }
+    .success-sheet .sheet-footer { width: 100%; border-top: none; padding-top: 10px; }
+    .feedback-fallback { text-align: center; font-size: 11.5px; color: var(--muted); padding: 0 20px calc(16px + env(safe-area-inset-bottom)); }
+
+    /* ---------- public menu preview ---------- */
+    .public-screen { position: absolute; inset: 0; z-index: 70; background: var(--paper); display: flex; flex-direction: column; animation: fadeIn .18s ease; }
+    .public-topbar {
+      flex: 0 0 auto; min-height: 48px; padding: 4px 10px 4px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--coffee); color: var(--paper);
+    }
+    .public-topbar .icon-btn { color: var(--paper); width: 38px; height: 38px; }
+    .public-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--paper); }
+    .public-hero { position: relative; padding: 0 20px 18px; background: linear-gradient(160deg, var(--secondary-light), var(--accent-light)); }
+    .public-cover { height: 92px; margin: 0 -20px; background: linear-gradient(135deg, #E8B79A, #D94826 65%, #8A4A12); }
+    .public-cover.has-cover { background: linear-gradient(135deg, #F3D9C6, #E88D2A 48%, #B93A1D); }
+    .public-logo {
+      width: 52px; height: 52px; margin-top: -26px;
+      border-radius: 50%; border: 3px solid var(--paper);
+      background: var(--surface); color: var(--accent-hover);
+      display: grid; place-items: center; box-shadow: var(--shadow-sm);
+      position: relative; z-index: 1;
+    }
+    .public-venue h1 { font-family: var(--font-display); font-size: 27px; line-height: 1.1; font-weight: 600; margin: 8px 0 4px; }
+    .public-meta { display: flex; align-items: flex-start; gap: 5px; font-size: 11.5px; color: var(--coffee-light); line-height: 1.35; margin: 2px 0; }
+    .public-contact { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 7px; font-size: 11.5px; color: var(--coffee-light); }
+    .public-contact span { display: inline-flex; align-items: center; gap: 4px; }
+    .public-chips {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; gap: 7px; overflow-x: auto;
+      padding: 10px 16px;
+      background: color-mix(in srgb, var(--paper) 94%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .public-chips::-webkit-scrollbar { display: none; }
+    .public-chip { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--paper); color: var(--coffee-light); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    .public-chip.active { background: var(--coffee); border-color: var(--coffee); color: var(--paper); }
+    .public-menu { padding: 4px 20px 28px; }
+    .public-section { padding-top: 16px; scroll-margin-top: 56px; }
+    .public-section > h2 { font-family: var(--font-display); font-size: 21px; font-weight: 600; margin: 0 0 2px; }
+    .public-section > .helper { margin-bottom: 8px; }
+    .public-item { position: relative; display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .public-item:last-child { border-bottom: none; }
+    .public-item-photo { width: 76px; height: 76px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; color: rgba(255,255,255,.92); font-family: var(--font-display); font-size: 26px; font-weight: 700; }
+    .public-item-body { flex: 1; min-width: 0; }
+    .public-item-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+    .public-item-head h3 { font-size: 14px; font-weight: 600; line-height: 1.25; }
+    .public-price { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--accent-hover); white-space: nowrap; }
+    .public-desc { font-size: 12px; color: var(--coffee-light); line-height: 1.4; margin: 3px 0 0; }
+    .public-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .public-tag { padding: 2px 6px; border-radius: 999px; background: var(--secondary-light); color: var(--secondary-ink); font-size: 9.5px; font-weight: 600; }
+    .public-item.sold-out .public-item-body { opacity: .58; }
+    .sold-out-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 4px 9px; border: 1px solid var(--sold-out); border-radius: 6px; background: color-mix(in srgb, var(--paper) 92%, transparent); color: var(--sold-out); font-size: 10.5px; font-weight: 700; }
+    .public-footer { text-align: center; padding: 26px 20px calc(30px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--paper-dark); }
+    .public-footer .wordmark { justify-content: center; margin-bottom: 3px; }
+    .public-footer p { font-size: 10.5px; color: var(--muted); }
+    .public-empty { text-align: center; padding: 40px 20px; }
+    .public-empty h2 { font-family: var(--font-display); font-size: 22px; font-weight: 600; margin-bottom: 5px; }
+    .public-empty p { font-size: 12.5px; color: var(--muted); }
+    .unavailable-screen { position: absolute; inset: 0; z-index: 70; background: var(--paper); display: flex; flex-direction: column; animation: fadeIn .18s ease; }
+    .unavailable-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px 28px; }
+    .unavailable-body .mark-wrap { width: 62px; height: 62px; color: var(--accent-hover); margin-bottom: 14px; }
+    .unavailable-body h1 { font-family: var(--font-display); font-size: 28px; line-height: 1.12; font-weight: 600; margin-bottom: 7px; }
+    .unavailable-body p { font-size: 13px; color: var(--muted); line-height: 1.5; max-width: 290px; }
+    .unavailable-body .btn { margin-top: 18px; }
+    .unavailable-foot { padding: 0 20px calc(20px + env(safe-area-inset-bottom)); text-align: center; }
+    .unavailable-foot .wordmark { justify-content: center; }
+    .unavailable-foot p { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    /* ---------- toast ---------- */
+    .toast-layer { position: absolute; left: 14px; right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 200; display: flex; justify-content: center; pointer-events: none; }
+    .toast {
+      display: inline-flex; align-items: center; gap: 7px;
+      max-width: 100%; padding: 10px 14px;
+      border-radius: 999px;
+      background: var(--coffee); color: var(--paper);
+      font-size: 12.5px; font-weight: 500; line-height: 1.3;
+      box-shadow: var(--shadow-md);
+      animation: toastIn .2s ease;
+    }
+    .toast.success { background: var(--live); }
+    .toast.error { background: var(--danger); }
+    .toast .icon { flex: 0 0 auto; }
+
+    /* ---------- review panel ---------- */
+    .review-panel {
+      position: sticky; top: 32px;
+      max-height: calc(100dvh - 64px);
+      overflow-y: auto;
+      padding: 4px 4px 24px;
+      scrollbar-width: thin;
+    }
+    .review-head { position: relative; padding-right: 34px; margin-bottom: 6px; }
+    .proto-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--coffee); color: var(--paper);
+      font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .review-head h1 { font-family: var(--font-display); font-size: 30px; line-height: 1.08; font-weight: 600; letter-spacing: -.015em; }
+    .review-sub { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+    .review-close { position: absolute; top: 0; right: 0; width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--coffee); display: none; place-items: center; }
+    .review-group { border-top: 1px solid var(--border); padding: 16px 0; }
+    .review-group h2 { display: flex; align-items: center; gap: 6px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 9px; }
+    .review-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--paper-dark); color: var(--coffee-light); font-size: 9.5px; letter-spacing: 0; }
+    .review-note { font-size: 11.5px; line-height: 1.45; color: var(--muted); margin: 7px 0 0; }
+    .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--paper-dark); }
+    .segmented button { min-height: 40px; border: none; border-radius: 9px; background: transparent; font-size: 13px; font-weight: 600; color: var(--coffee-light); }
+    .segmented button.active { background: var(--surface); color: var(--coffee); box-shadow: var(--shadow-sm); }
+    .review-panel .chip-grid { gap: 6px; }
+    .review-panel .chip { min-height: 34px; padding: 0 10px; font-size: 12px; }
+    .review-panel .chip.active { background: var(--coffee); color: var(--paper); border-color: var(--coffee); }
+    .state-list { display: flex; flex-direction: column; gap: 5px; }
+    .state-btn {
+      width: 100%; min-height: 38px; padding: 7px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border: 1px solid var(--border); border-radius: 9px;
+      background: var(--surface); text-align: left; font-size: 12px;
+    }
+    .state-btn:active { background: var(--paper-dark); }
+    .state-btn .state-kind { font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); flex: 0 0 auto; }
+    .event-log { max-height: 170px; overflow-y: auto; padding: 9px 11px; border-radius: 11px; background: var(--coffee); color: #F7F1E8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.45; }
+    .event-log > div { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .event-log > div:last-child { border-bottom: none; }
+    .event-log .event-time { color: #B9AEA5; }
+    .event-log .event-props { color: #D9C7B8; }
+    .event-empty { color: #B9AEA5; }
+    .review-fab {
+      display: none;
+      position: fixed; z-index: 250;
+      right: 0; top: 50%; transform: translateY(-50%);
+      padding: 10px 6px;
+      border: 1px solid var(--border-strong); border-right: none;
+      border-radius: 10px 0 0 10px;
+      background: var(--coffee); color: var(--paper);
+      font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      writing-mode: vertical-rl;
+      box-shadow: -4px 4px 16px rgba(31,26,23,.18);
+    }
+    .review-backdrop { display: none; position: fixed; inset: 0; z-index: 299; background: rgba(31,26,23,.4); }
+
+    /* ---------- animations ---------- */
+    @keyframes slideUp { from { transform: translateY(22px); opacity: .6; } to { transform: none; opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; flex: 0 0 auto; }
+
+    /* ---------- mobile: the phone is the page ---------- */
+    @media (max-width: 899px) {
+      .stage { display: block; padding: 0; max-width: none; }
+      .phone-wrap { padding: 0; }
+      .phone {
+        width: 100%; height: 100dvh; min-height: 0;
+        border: 0; border-radius: 0; box-shadow: none;
+      }
+      .phone::after, .phone-status { display: none; }
+      .app { padding-top: env(safe-area-inset-top); }
+      .review-panel {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 300;
+        max-height: 86dvh; padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+        background: var(--paper);
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        box-shadow: 0 -18px 60px rgba(0,0,0,.24);
+        transform: translateY(105%);
+        transition: transform .24s ease;
+      }
+      body.review-open .review-panel { transform: none; }
+      body.review-open .review-backdrop { display: block; }
+      .review-close { display: grid; }
+      .review-fab { display: block; }
+      .toast-layer { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+    /* ---------- auth ---------- */
+    .auth-screen .scroll { padding: 26px 20px 30px; }
+    .auth-brand { text-align: center; padding: 6px 0 20px; }
+    .auth-mark { width: 64px; height: 64px; margin: 0 auto 8px; color: var(--accent-hover); }
+    .auth-tagline { font-family: var(--font-display); font-size: 17px; font-style: italic; color: var(--coffee-light); margin-top: 6px; }
+    .auth-card { padding: 18px 16px 20px; }
+    .auth-tabs { margin-bottom: 14px; }
+    .or-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--muted); font-size: 11px; }
+    .or-divider::before, .or-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .auth-note { display: flex; align-items: flex-start; gap: 6px; font-size: 11.5px; line-height: 1.45; color: var(--muted); margin-top: 12px; }
+    .auth-note .icon { margin-top: 1px; flex: 0 0 auto; }
+    .auth-foot { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 16px; }
+    .auth-proto-note { text-align: center; font-size: 10px; color: var(--sold-out); margin-top: 6px; letter-spacing: .02em; }
+
+    /* ---------- onboarding ---------- */
+    .onboard-header { gap: 10px; }
+    .onboard-progress { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .onboard-step { font-size: 10.5px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+    .upload-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .logo-upload {
+      width: 64px; height: 64px; flex: 0 0 auto;
+      border: 1.5px dashed var(--border-strong); border-radius: 50%;
+      background: var(--paper-dark); color: var(--muted);
+      display: grid; place-items: center;
+    }
+    .logo-upload.has-logo { border-style: solid; border-color: var(--border); background: var(--surface); color: var(--accent-hover); }
+    .upload-copy { display: flex; flex-direction: column; gap: 2px; }
+    .upload-copy strong { font-size: 13px; }
+    .cover-upload {
+      width: 100%; min-height: 92px; margin-bottom: 16px;
+      border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md);
+      background: var(--paper-dark); color: var(--coffee-light);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .cover-upload.has-cover { border-style: solid; border-color: var(--live-border); background: var(--live-bg); color: var(--live); }
+    .cover-label { display: inline-flex; align-items: center; gap: 5px; }
+    .mini-preview { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); padding: 12px 14px; margin: 4px 0 14px; }
+    .mini-preview-head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; }
+    .mini-preview-head span:last-child { color: var(--accent-hover); font-family: var(--font-display); font-size: 14px; }
+    .mini-preview p { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+
+    /* ---------- photo placeholders ---------- */
+    .photo-a, .item-thumb.photo-a, .public-item-photo.photo-a { background: linear-gradient(135deg, #E8B79A, #C96B45); }
+    .photo-b, .item-thumb.photo-b, .public-item-photo.photo-b { background: linear-gradient(135deg, #D99A6C, #A34C2C); }
+    .photo-c, .item-thumb.photo-c, .public-item-photo.photo-c { background: linear-gradient(135deg, #C9B28C, #8A6A3E); }
+    .photo-d, .item-thumb.photo-d, .public-item-photo.photo-d { background: linear-gradient(135deg, #B8C59A, #5E7A45); }
+    .photo-e, .item-thumb.photo-e, .public-item-photo.photo-e { background: linear-gradient(135deg, #B58B6A, #5C3B25); }
+    .photo-gradient { position: absolute; inset: 0; }
+    .photo-gradient.photo-a { background: linear-gradient(135deg, #E8B79A, #C96B45); }
+    .photo-gradient.photo-b { background: linear-gradient(135deg, #D99A6C, #A34C2C); }
+    .photo-gradient.photo-c { background: linear-gradient(135deg, #C9B28C, #8A6A3E); }
+    .photo-gradient.photo-d { background: linear-gradient(135deg, #B8C59A, #5E7A45); }
+    .photo-gradient.photo-e { background: linear-gradient(135deg, #B58B6A, #5C3B25); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <aside class="review-panel" id="reviewPanel" aria-label="Prototype controls"></aside>
+    <main class="phone-wrap">
+      <div class="phone">
+        <div class="phone-status" aria-hidden="true">
+          <span>9:41</span>
+          <span class="status-icons">
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4" y="5" width="3" height="6" rx="1"/><rect x="8" y="2.5" width="3" height="8.5" rx="1"/><rect x="12" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 4.2a9.5 9.5 0 0 1 13 0M3.5 6.7a6 6 0 0 1 8 0M6 9.1a2.4 2.4 0 0 1 3 0"/></svg>
+            <svg width="22" height="11" viewBox="0 0 22 11" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="18" height="10" rx="2.5" stroke="currentColor"/><rect x="2" y="2" width="13" height="7" rx="1.2" fill="currentColor"/><path d="M20 3.5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <div class="app" id="app"></div>
+        <div class="toast-layer" id="toastLayer" aria-live="polite"></div>
+      </div>
+    </main>
+  </div>
+  <button class="review-fab" id="reviewFab" aria-label="Open prototype controls">Prototype</button>
+  <div class="review-backdrop" id="reviewBackdrop" aria-hidden="true"></div>
+  <script>
+    'use strict';
+
+    /* ============================================================
+       CONSTANTS + STATE
+       ============================================================ */
+    const TAGS = ['vegetarian', 'vegan', 'fasting', 'spicy', 'gluten-free'];
+    const TAG_LABELS = {
+      vegetarian: 'Vegetarian', vegan: 'Vegan', fasting: 'Fasting',
+      spicy: 'Spicy', 'gluten-free': 'Gluten-free'
+    };
+    const RESERVED_SLUGS = new Set([
+      'menu', 'admin', 'api', 'app', 'www', 'maed', 'support', 'help',
+      'login', 'signup', 'settings', 'qr', 'm', 'static', 'assets', 'public'
+    ]);
+    const TAKEN_SLUGS = new Set(['yareds-kitchen', 'abebe-buna', 'tomoca', 'selam-kitchen']);
+    const PUBLIC_HOST = 'maedmenu.vercel.app';
+    const PHOTO_GRADIENTS = ['photo-a', 'photo-b', 'photo-c', 'photo-d', 'photo-e'];
+
+    function initialState() {
+      return {
+        screen: 'auth',
+        shell: 'hub',
+        authMode: 'signup',
+        authError: '',
+        authLoading: false,
+        authPassword: '',
+        userEmail: '',
+        hasVenue: false,
+        onboardStep: 1,
+        onboard: {
+          venueName: '', slug: '', slugTouched: false,
+          logo: false, cover: false,
+          address: '', phone: '', instagram: '',
+          categoryName: 'Mains', itemName: '', price: '',
+          errors: {}
+        },
+        venue: {
+          name: 'Selam Restaurant', slug: 'selam-restaurant',
+          address: 'Bole, Addis Ababa', phone: '+251 91 234 5678',
+          instagram: 'selam.restaurant', logo: false, cover: true
+        },
+        categories: [],
+        published: false,
+        qrDownloaded: false,
+        selectedCategoryId: null,
+        item: null,
+        priceEditId: null,
+        modal: null,
+        toast: null,
+        reviewOpen: false,
+        loading: false,
+        loadError: false,
+        forceSaveError: false,
+        forcePublishError: false,
+        preview: null,
+        returnScreen: 'home',
+        events: []
+      };
+    }
+
+    let state = initialState();
+    let toastTimer = null;
+    let priceCommitLock = false;
+
+    /* ============================================================
+       SMALL HELPERS
+       ============================================================ */
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+      });
+    }
+    function uid(prefix) {
+      return prefix + '-' + Math.random().toString(36).slice(2, 8);
+    }
+    function slugify(value) {
+      return String(value || '')
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['\u2019]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40);
+    }
+    function itemCount() {
+      return state.categories.reduce(function (total, category) { return total + category.items.length; }, 0);
+    }
+    function categoryById(id) {
+      return state.categories.find(function (category) { return category.id === id; }) || null;
+    }
+    function findItem(id) {
+      for (const category of state.categories) {
+        const item = category.items.find(function (entry) { return entry.id === id; });
+        if (item) return { category: category, item: item };
+      }
+      return null;
+    }
+    function publicUrl() {
+      return 'https://' + PUBLIC_HOST + '/m/' + (state.venue.slug || 'your-restaurant');
+    }
+    function initials(name) {
+      const parts = String(name || 'maed').trim().split(/\s+/).filter(Boolean);
+      return parts.slice(0, 2).map(function (part) { return part[0]; }).join('').toUpperCase() || 'M';
+    }
+    function plural(count, one, many) {
+      return count + ' ' + (count === 1 ? one : (many || one + 's'));
+    }
+    function formatPrice(santim) {
+      if (!santim) return '0';
+      const birr = santim / 100;
+      if (Number.isInteger(birr)) return String(birr);
+      return birr.toFixed(2);
+    }
+    function priceInputValue(santim) {
+      if (!santim) return '';
+      return formatPrice(santim);
+    }
+    function parsePrice(value) {
+      const cleaned = String(value || '').replace(/,/g, '').trim();
+      if (!cleaned) return { ok: false, message: 'Add a price.' };
+      if (!/^\d{1,5}(\.\d{1,2})?$/.test(cleaned)) {
+        return { ok: false, message: 'Use a number like 240 or 240.50.' };
+      }
+      const santim = Math.round(parseFloat(cleaned) * 100);
+      if (santim <= 0) return { ok: false, message: 'Price must be more than 0.' };
+      if (santim > 9999999) return { ok: false, message: 'Price looks too high.' };
+      return { ok: true, santim: santim };
+    }
+    function validateVenueName(name) {
+      const value = String(name || '').trim();
+      if (!value) return 'Add your restaurant name.';
+      if (value.length < 2) return 'Use at least 2 characters.';
+      if (value.length > 60) return 'Keep it under 60 characters.';
+      return '';
+    }
+    function validateSlug(slug) {
+      const value = String(slug || '').trim();
+      if (!value) return { ok: false, message: 'Choose a link name.' };
+      if (value.length < 3) return { ok: false, message: 'Use at least 3 characters.' };
+      if (value.length > 40) return { ok: false, message: 'Use 40 characters or fewer.' };
+      if (!/^[a-z0-9-]+$/.test(value)) return { ok: false, message: 'Use lowercase letters, numbers and hyphens only.' };
+      if (/^-|-$/.test(value)) return { ok: false, message: "Don't start or end with a hyphen." };
+      if (RESERVED_SLUGS.has(value)) return { ok: false, message: 'That link name is reserved. Try another.' };
+      if (TAKEN_SLUGS.has(value)) return { ok: false, message: 'That link name is taken. Try another.' };
+      return { ok: true, message: 'Available' };
+    }
+    function itemMetaText(item) {
+      const availability = item.available ? 'Available' : 'Sold out';
+      if (!item.tags.length) return availability;
+      return availability + ' · ' + item.tags.slice(0, 2).map(function (tag) { return TAG_LABELS[tag]; }).join(', ');
+    }
+    function eventTime() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    function logEvent(name, props) {
+      state.events.push({ name: name, props: props || null, time: eventTime() });
+      renderReviewPanel();
+    }
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { document.execCommand('copy'); } catch (error) { /* prototype fallback */ }
+      area.remove();
+      return Promise.resolve();
+    }
+
+    /* ============================================================
+       ICONS
+       ============================================================ */
+    const ICON_PATHS = {
+      arrowLeft: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+      arrowRight: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+      chevronRight: '<path d="M9 18l6-6-6-6"/>',
+      check: '<path d="M20 6L9 17l-5-5"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      x: '<path d="M18 6L6 18M6 6l12 12"/>',
+      home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>',
+      book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.38.5.64.91.7H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.3z"/>',
+      eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
+      eyeOff: '<path d="M17.94 17.94A10.9 10.9 0 0 1 12 20c-7 0-11-8-11-8a21 21 0 0 1 5.06-6.06M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a21 21 0 0 1-2.16 3.19M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+      download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+      camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+      trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
+      more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+      message: '<path d="M21 15a4 4 0 0 1-4 4H8l-5 3V5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>',
+      lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+      info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+      pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+      phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2.1z"/>',
+      instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+      plate: '<path d="M3 12a9 9 0 0 0 18 0M3 12a9 9 0 0 1 18 0M3 12h18"/><circle cx="12" cy="12" r="9"/>',
+      rocket: '<path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.1 2.1 0 0 0-2.9-.1z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.9A12.7 12.7 0 0 1 22 2c0 2.5-.7 7.5-6 11a22 22 0 0 1-4 2z"/><path d="M9 12H4s.5-2.8 2-4c1.7-1.3 5 0 5 0M12 15v5s2.8-.5 4-2c1.3-1.7 0-5 0-5"/>',
+      edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+      logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+      user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      dot: '<circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/>',
+      clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+      wifiOff: '<path d="M1 1l22 22M16.7 11.7A6 6 0 0 0 12 10c-1.1 0-2.1.3-3 .8M5 12.5a9.5 9.5 0 0 1 3.2-2.1M2 8.8a15 15 0 0 1 4.2-2.5M22 8.8a15 15 0 0 0-9.8-2.7M19 12.5a9.5 9.5 0 0 0-2.2-1.6M8.5 16a5 5 0 0 1 7 0M12 20h.01"/>',
+      refresh: '<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>'
+    };
+    function icon(name, size) {
+      const dimension = size || 20;
+      return '<svg class="icon" width="' + dimension + '" height="' + dimension + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON_PATHS[name] || '') + '</svg>';
+    }
+    function markSvg(size) {
+      const dimension = size || 32;
+      return '<svg width="' + dimension + '" height="' + dimension + '" viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+        '<rect x="8" y="16" width="48" height="4" rx="2" fill="currentColor"/>' +
+        '<rect x="12" y="20" width="4" height="36" rx="2" fill="currentColor"/>' +
+        '<rect x="48" y="20" width="4" height="36" rx="2" fill="currentColor"/>' +
+        '<path d="M16 16C16 8 48 8 48 16" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>' +
+        '<circle cx="32" cy="44" r="3" fill="currentColor" opacity=".5"/></svg>';
+    }
+    function googleIcon() {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.7v3h3.9c2.3-2.1 3.5-5.2 3.5-8.9z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.7-3.8h-4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5A12 12 0 0 0 1.4 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z"/></svg>';
+    }
+    function spinnerHtml(label) {
+      return '<span class="spinner" aria-hidden="true"></span>' + (label ? '<span>' + esc(label) + '</span>' : '');
+    }
+
+    /* ============================================================
+       SHARED COMPONENTS
+       ============================================================ */
+    function errorHtml(message) {
+      return '<span class="field-error">' + icon('alert', 13) + '<span>' + esc(message) + '</span></span>';
+    }
+    function appHeader(options) {
+      const opts = options || {};
+      const left = opts.back
+        ? '<button class="icon-btn" data-action="back" aria-label="Go back">' + icon('arrowLeft') + '</button>'
+        : opts.brand
+          ? '<div class="wordmark wordmark-sm"><span class="wordmark-main">maed</span><span class="wordmark-sub">ማዕድ</span></div>'
+          : '<span></span>';
+      const title = opts.title ? '<h1 class="header-title">' + esc(opts.title) + '</h1>' : '';
+      const right = (opts.action || '') + (opts.avatar
+        ? '<button class="avatar" data-action="go-settings" aria-label="Open settings">' + esc(initials(state.venue.name)) + '</button>'
+        : '');
+      return '<header class="app-header ' + (opts.className || '') + '">' +
+        '<div class="header-left">' + left + '</div>' +
+        title +
+        '<div class="header-right">' + right + '</div>' +
+        '</header>';
+    }
+    function bottomNav(active) {
+      const entries = [
+        { key: 'home', label: 'Home', icon: 'home', action: 'go-home' },
+        { key: 'menu', label: 'Menu', icon: 'book', action: 'go-menu' },
+        { key: 'qr', label: 'QR', icon: 'qr', action: 'go-qr' },
+        { key: 'settings', label: 'Settings', icon: 'settings', action: 'go-settings' }
+      ];
+      return '<nav class="bottom-nav" aria-label="Main">' + entries.map(function (entry) {
+        const locked = entry.key === 'qr' && !state.published;
+        return '<button class="nav-item ' + (active === entry.key ? 'active' : '') + '" data-action="' + entry.action + '"' +
+          (locked ? ' aria-label="QR code — publish first"' : '') + '>' +
+          icon(entry.icon, 22) + '<span>' + entry.label + '</span>' +
+          (locked ? '<span class="nav-lock">' + icon('lock', 10) + '</span>' : '') +
+          '</button>';
+      }).join('') + '</nav>';
+    }
+    function screenFrame(options) {
+      const opts = options || {};
+      return '<div class="screen ' + (opts.cls || '') + '">' +
+        (opts.header || '') +
+        '<div class="scroll" data-scroll>' + (opts.body || '') + '</div>' +
+        (opts.footer || '') +
+        (opts.nav || '') +
+        '</div>';
+    }
+    function feedbackCard() {
+      return '<button class="feedback-card" data-action="feedback">' +
+        '<span class="feedback-icon">' + icon('message', 19) + '</span>' +
+        '<span><strong>Something confusing?</strong><span>Tell us on WhatsApp — we\'ll fix it.</span></span>' +
+        icon('chevronRight', 17) +
+        '</button>';
+    }
+    function liveBanner() {
+      return '<div class="live-banner">' + icon('dot', 11) + '<strong>Live</strong><span>Saved changes appear instantly.</span>' +
+        '<button class="link-btn" data-action="preview">View</button></div>';
+    }
+    function draftBanner() {
+      return '<div class="draft-banner"><span><strong>Draft</strong> · Publish when you\'re ready.</span>' +
+        '<button class="link-btn" data-action="publish">Publish</button></div>';
+    }
+    function checklist() {
+      const items = itemCount();
+      const steps = [
+        {
+          id: 'items', title: 'Add menu items',
+          desc: items ? plural(items, 'item') + ' ready' : 'Start with one dish',
+          done: items > 0, action: 'go-menu', cta: items ? 'Edit menu' : 'Add items'
+        },
+        {
+          id: 'publish', title: 'Publish your menu',
+          desc: state.published ? 'Your menu is live' : 'Make it visible to diners',
+          done: state.published, action: state.published ? 'preview' : 'publish',
+          cta: state.published ? 'View menu' : 'Publish menu'
+        },
+        {
+          id: 'qr', title: 'Download your QR',
+          desc: state.qrDownloaded ? 'Saved to your device' : state.published ? 'Print it for your tables' : 'Available after publishing',
+          done: state.qrDownloaded, action: state.published ? 'go-qr' : 'publish',
+          cta: state.qrDownloaded ? 'View QR' : 'Get QR'
+        }
+      ];
+      const firstOpen = steps.find(function (step) { return !step.done; });
+      if (firstOpen) firstOpen.current = true;
+      return steps;
+    }
+    function checkRow(step) {
+      const dotIcon = step.done ? icon('check', 13) : step.current ? icon('arrowRight', 13) : '';
+      return '<button class="check-row ' + (step.done ? 'done' : '') + ' ' + (step.current ? 'current' : '') + '" data-action="' + step.action + '">' +
+        '<span class="check-dot ' + (step.done ? 'done' : step.current ? 'current' : '') + '">' + dotIcon + '</span>' +
+        '<span class="check-copy"><strong>' + esc(step.title) + '</strong><span>' + esc(step.desc) + '</span></span>' +
+        icon('chevronRight', 17) +
+        '</button>';
+    }
+    function categoryCard(category) {
+      const count = category.items.length;
+      const soldOut = category.items.filter(function (item) { return !item.available; }).length;
+      const detail = plural(count, 'item') + (soldOut ? ' · ' + soldOut + ' sold out' : '');
+      return '<div class="category-card">' +
+        '<button class="category-main" data-action="open-category" data-id="' + category.id + '">' +
+        '<span class="cat-thumb">' + esc(category.name.slice(0, 1).toUpperCase()) + '</span>' +
+        '<span class="cat-info"><strong>' + esc(category.name) + '</strong><span>' + detail + '</span></span>' +
+        icon('chevronRight', 17) +
+        '</button>' +
+        '<button class="icon-btn cat-more" data-action="category-menu" data-id="' + category.id + '" aria-label="Options for ' + esc(category.name) + '">' + icon('more', 19) + '</button>' +
+        '</div>';
+    }
+    function itemRow(item) {
+      const editingPrice = state.priceEditId === item.id;
+      const photoClass = item.photo ? 'has-photo ' + item.photo : '';
+      return '<div class="item-row ' + (item.available ? '' : 'sold-out') + '" data-item="' + item.id + '">' +
+        '<button class="item-main" data-action="open-item" data-id="' + item.id + '">' +
+        '<span class="item-thumb ' + photoClass + '">' + (item.photo ? esc(item.name.slice(0, 1).toUpperCase()) : icon('image', 18)) + '</span>' +
+        '<span class="item-info"><span class="item-name">' + esc(item.name) + '</span>' +
+        '<span class="item-meta">' + esc(itemMetaText(item)) + '</span></span>' +
+        '</button>' +
+        '<div class="item-controls">' +
+        (editingPrice
+          ? '<input class="price-input" data-price-input="' + item.id + '" inputmode="decimal" value="' + esc(priceInputValue(item.price)) + '" aria-label="Price for ' + esc(item.name) + '">'
+          : '<button class="price-btn" data-action="edit-price" data-id="' + item.id + '" aria-label="Edit price for ' + esc(item.name) + '">ETB ' + formatPrice(item.price) + '</button>') +
+        '<button class="switch" role="switch" aria-checked="' + item.available + '" data-action="toggle-availability" data-id="' + item.id + '" aria-label="' + (item.available ? 'Mark ' + esc(item.name) + ' sold out' : 'Mark ' + esc(item.name) + ' available') + '"></button>' +
+        '</div></div>';
+    }
+    function publicItem(item) {
+      const photoClass = item.photo ? item.photo : '';
+      return '<article class="public-item ' + (item.available ? '' : 'sold-out') + '">' +
+        (item.photo ? '<div class="public-item-photo ' + photoClass + '">' + esc(item.name.slice(0, 1).toUpperCase()) + '</div>' : '') +
+        '<div class="public-item-body"><div class="public-item-head"><h3>' + esc(item.name) + '</h3>' +
+        '<span class="public-price">ETB ' + formatPrice(item.price) + '</span></div>' +
+        (item.description ? '<p class="public-desc">' + esc(item.description) + '</p>' : '') +
+        (item.tags.length ? '<div class="public-tags">' + item.tags.map(function (tag) { return '<span class="public-tag">' + TAG_LABELS[tag] + '</span>'; }).join('') + '</div>' : '') +
+        '</div>' +
+        (item.available ? '' : '<span class="sold-out-badge">Sold out</span>') +
+        '</article>';
+    }
+    function qrSvg() {
+      const modules = 29;
+      const quiet = 4;
+      const total = modules + quiet * 2;
+      let seed = 42;
+      function random() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      }
+      function inFinder(x, y) {
+        return (x < 7 && y < 7) || (x >= modules - 7 && y < 7) || (x < 7 && y >= modules - 7);
+      }
+      function finderOn(x, y) {
+        function local(ox, oy) {
+          const dx = x - ox;
+          const dy = y - oy;
+          if (dx < 0 || dx > 6 || dy < 0 || dy > 6) return false;
+          return dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
+        }
+        return local(0, 0) || local(modules - 7, 0) || local(0, modules - 7);
+      }
+      const cells = [];
+      for (let y = 0; y < modules; y += 1) {
+        for (let x = 0; x < modules; x += 1) {
+          let on;
+          if (inFinder(x, y)) on = finderOn(x, y);
+          else if (x === 6 || y === 6) on = (x + y) % 2 === 0;
+          else on = random() > 0.55;
+          if (on) cells.push('<rect x="' + (x + quiet) + '" y="' + (y + quiet) + '" width="1" height="1"/>');
+        }
+      }
+      return '<svg viewBox="0 0 ' + total + ' ' + total + '" role="img" aria-label="QR code preview">' +
+        '<rect width="' + total + '" height="' + total + '" fill="#fff"/>' +
+        '<g fill="#1F1A17">' + cells.join('') + '</g></svg>';
+    }
+    function emptyState(options) {
+      const opts = options || {};
+      return '<div class="empty-state">' +
+        '<div class="empty-icon">' + icon(opts.iconName || 'plate', 27) + '</div>' +
+        '<h2>' + esc(opts.title || 'Nothing here yet') + '</h2>' +
+        '<p>' + esc(opts.body || '') + '</p>' +
+        (opts.extra || '') +
+        (opts.action ? '<button class="btn btn-primary" data-action="' + opts.action + '"' + (opts.data || '') + '>' + (opts.iconHtml || '') + esc(opts.actionLabel || 'Continue') + '</button>' : '') +
+        '</div>';
+    }
+    function skeletonMenu() {
+      return '<div class="skeleton skeleton-line" style="width:42%;height:26px;margin:12px 0 20px"></div>' +
+        '<div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div><div class="skeleton skeleton-card"></div>';
+    }
+    /* ============================================================
+       AUTH
+       ============================================================ */
+    function authHtml() {
+      const signup = state.authMode === 'signup';
+      return '<div class="screen auth-screen"><div class="scroll">' +
+        '<div class="auth-brand">' +
+        '<div class="auth-mark">' + markSvg(42) + '</div>' +
+        '<div class="wordmark"><span class="wordmark-main" style="font-size:38px">maed</span><span class="wordmark-sub" style="font-size:20px">ማዕድ</span></div>' +
+        '<p class="auth-tagline">Your menu, on every table.</p>' +
+        '</div>' +
+        '<div class="auth-card card">' +
+        '<div class="segmented auth-tabs">' +
+        '<button type="button" class="' + (signup ? 'active' : '') + '" data-action="auth-mode" data-mode="signup">Create account</button>' +
+        '<button type="button" class="' + (!signup ? 'active' : '') + '" data-action="auth-mode" data-mode="signin">Sign in</button>' +
+        '</div>' +
+        '<button type="button" class="btn btn-google btn-block" data-action="google-auth">' + googleIcon() + ' Continue with Google</button>' +
+        '<div class="or-divider"><span>or</span></div>' +
+        '<form data-form="auth" novalidate>' +
+        '<div class="field"><label for="auth-email">Email</label>' +
+        '<input class="input" id="auth-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@restaurant.com" value="' + esc(state.userEmail) + '"></div>' +
+        '<div class="field"><label for="auth-password">Password</label>' +
+        '<div class="password-wrap"><input class="input" id="auth-password" name="password" type="password" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" placeholder="' + (signup ? 'At least 8 characters' : 'Your password') + '" value="' + esc(state.authPassword) + '">' +
+        '<button type="button" class="password-toggle" data-action="toggle-password" aria-label="Show password">' + icon('eye', 18) + '</button></div></div>' +
+        (signup
+          ? '<label class="checkline"><input type="checkbox" name="terms" id="auth-terms"><span>I agree to the <a href="#" data-action="noop">terms</a> and <a href="#" data-action="noop">privacy policy</a>.</span></label>'
+          : '<div class="auth-note">' + icon('info', 15) + '<span>No password reset yet. If you\'re locked out, <button type="button" class="link-btn" data-action="feedback">message us on WhatsApp</button>.</span></div>') +
+        (state.authError ? '<div class="banner banner-error" style="margin-top:12px">' + icon('alert', 17) + '<span>' + esc(state.authError) + '</span></div>' : '') +
+        '<button class="btn btn-primary btn-block" type="submit" style="margin-top:14px"' + (state.authLoading ? ' disabled' : '') + '>' +
+        (state.authLoading ? spinnerHtml(signup ? 'Creating…' : 'Signing in…') : (signup ? 'Create free menu' : 'Sign in')) +
+        '</button></form></div>' +
+        '<p class="auth-foot">' + (signup ? 'Free during the pilot · No card needed' : 'Welcome back to your menu.') + '</p>' +
+        '<p class="auth-proto-note">Throwaway prototype · use any email and password</p>' +
+        '</div></div>';
+    }
+
+    /* ============================================================
+       ONBOARDING
+       ============================================================ */
+    function slugStatusMarkup() {
+      const slug = state.onboard.slug;
+      if (!slug) return '';
+      const result = validateSlug(slug);
+      return '<span class="slug-status ' + (result.ok ? 'ok' : 'bad') + '">' +
+        icon(result.ok ? 'check' : 'alert', 13) + esc(result.message) + '</span>';
+    }
+    function onboardingHtml() {
+      const step = state.onboardStep;
+      const errors = state.onboard.errors || {};
+      const progress = (step / 3) * 100;
+      let body = '';
+      let footer = '';
+      if (step === 1) {
+        body = '<form data-form="onboard-1" novalidate>' +
+          '<p class="eyebrow">Your restaurant</p>' +
+          '<h1 class="screen-title">What\'s your restaurant called?</h1>' +
+          '<p class="lede">Diners see this at the top of your menu.</p>' +
+          '<div class="field"><label for="venue-name">Restaurant name</label>' +
+          '<input class="input" id="venue-name" name="venueName" value="' + esc(state.onboard.venueName) + '" placeholder="e.g. Selam Restaurant" autocomplete="organization" data-autoslug="true"' + (errors.venueName ? ' aria-invalid="true"' : '') + '>' +
+          (errors.venueName ? errorHtml(errors.venueName) : '') + '</div>' +
+          '<div class="field"><label for="venue-slug">Menu link</label>' +
+          '<div class="slug-box"><span class="slug-domain">' + PUBLIC_HOST + '/m/</span>' +
+          '<input class="input" id="venue-slug" name="slug" value="' + esc(state.onboard.slug) + '" placeholder="selam-restaurant" autocapitalize="none" spellcheck="false" data-slug="true"' + (errors.slug ? ' aria-invalid="true"' : '') + '></div>' +
+          '<p class="helper">Lowercase letters, numbers and hyphens. 3–40 characters.</p>' +
+          '<span id="slug-status">' + slugStatusMarkup() + '</span>' +
+          (errors.slug ? errorHtml(errors.slug) : '') + '</div>' +
+          '<div class="note-card">' + icon('lock', 17) + '<div><strong>You can change this until you publish.</strong> After that, your link is permanent because printed QR codes point to it.</div></div>' +
+          '</form>';
+        footer = '<button class="btn btn-primary btn-block" data-action="onboard-next">Continue</button>';
+      } else if (step === 2) {
+        body = '<form data-form="onboard-2" novalidate>' +
+          '<p class="eyebrow">Optional</p>' +
+          '<h1 class="screen-title">Make it feel like yours.</h1>' +
+          '<p class="lede">Add a few details now, or come back later.</p>' +
+          '<div class="upload-row">' +
+          '<button type="button" class="logo-upload ' + (state.onboard.logo ? 'has-logo' : '') + '" data-action="mock-upload" data-kind="logo" aria-label="Add logo">' +
+          (state.onboard.logo ? markSvg(26) : icon('camera', 20)) + '</button>' +
+          '<div class="upload-copy"><strong>Logo</strong><p class="helper">Square works best. Optional.</p></div></div>' +
+          '<button type="button" class="cover-upload ' + (state.onboard.cover ? 'has-cover' : '') + '" data-action="mock-upload" data-kind="cover">' +
+          (state.onboard.cover ? '<span class="cover-label">' + icon('check', 15) + ' Cover added</span>' : icon('image', 22) + '<span>Add a cover photo</span><span class="helper">Optional · wide image</span>') + '</button>' +
+          '<div class="field"><label for="venue-address">Address <span class="optional">Optional</span></label>' +
+          '<input class="input" id="venue-address" name="address" value="' + esc(state.onboard.address) + '" placeholder="e.g. Bole, Addis Ababa" autocomplete="street-address"></div>' +
+          '<div class="field"><label for="venue-phone">Phone <span class="optional">Optional</span></label>' +
+          '<input class="input" id="venue-phone" name="phone" type="tel" inputmode="tel" value="' + esc(state.onboard.phone) + '" placeholder="+251 91 234 5678" autocomplete="tel"></div>' +
+          '<div class="field"><label for="venue-instagram">Instagram <span class="optional">Optional</span></label>' +
+          '<input class="input" id="venue-instagram" name="instagram" value="' + esc(state.onboard.instagram) + '" placeholder="your.restaurant" autocapitalize="none" spellcheck="false"></div>' +
+          '</form>';
+        footer = '<button class="btn btn-primary btn-block" data-action="onboard-next">Continue</button>' +
+          '<button class="btn btn-ghost btn-block" data-action="skip-onboard">Skip for now</button>';
+      } else {
+        body = '<form data-form="onboard-3" novalidate>' +
+          '<p class="eyebrow">Optional</p>' +
+          '<h1 class="screen-title">Add your first dish.</h1>' +
+          '<p class="lede">Start with one. You can add the rest from your dashboard.</p>' +
+          '<div class="field"><label for="first-category">Category</label>' +
+          '<input class="input" id="first-category" name="categoryName" value="' + esc(state.onboard.categoryName) + '" placeholder="e.g. Mains"></div>' +
+          '<div class="field"><label for="first-item">Dish name</label>' +
+          '<input class="input" id="first-item" name="itemName" value="' + esc(state.onboard.itemName) + '" placeholder="e.g. Doro Wat"' + (errors.itemName ? ' aria-invalid="true"' : '') + '>' +
+          (errors.itemName ? errorHtml(errors.itemName) : '') + '</div>' +
+          '<div class="field"><label for="first-price">Price (ETB)</label>' +
+          '<div class="price-wrap"><span>ETB</span><input class="input" id="first-price" name="price" inputmode="decimal" value="' + esc(state.onboard.price) + '" placeholder="380"' + (errors.price ? ' aria-invalid="true"' : '') + '></div>' +
+          (errors.price ? errorHtml(errors.price) : '') + '</div>' +
+          '<div class="mini-preview"><div class="mini-preview-head"><span>' + esc(state.onboard.itemName || 'Your first dish') + '</span><span>ETB ' + (state.onboard.price || '0') + '</span></div>' +
+          '<p>This is how it will appear on your public menu.</p></div>' +
+          '<div class="note-card">' + icon('info', 17) + '<div>You can skip this and add dishes later. Your menu stays private until you publish.</div></div>' +
+          '</form>';
+        footer = '<button class="btn btn-primary btn-block" data-action="finish-onboard">Finish setup</button>' +
+          '<button class="btn btn-ghost btn-block" data-action="skip-onboard">Skip for now</button>';
+      }
+      return '<div class="screen onboard-screen">' +
+        '<header class="app-header onboard-header">' +
+        '<button class="icon-btn" data-action="onboard-back" aria-label="Go back">' + icon('arrowLeft') + '</button>' +
+        '<div class="onboard-progress"><div class="progress"><span style="width:' + progress + '%"></span></div><span class="onboard-step">Step ' + step + ' of 3</span></div>' +
+        '<span class="header-spacer"></span></header>' +
+        '<div class="scroll">' + body + '</div>' +
+        '<footer class="screen-footer">' + footer + '</footer></div>';
+    }
+
+    /* ============================================================
+       HOME
+       ============================================================ */
+    function homeHeader() {
+      return appHeader({
+        brand: true,
+        avatar: true,
+        className: 'home-header',
+        action: '<button class="icon-btn" data-action="feedback" aria-label="Send feedback">' + icon('message', 20) + '</button>'
+      });
+    }
+    function hubHomeBody() {
+      const steps = checklist();
+      const done = steps.filter(function (step) { return step.done; }).length;
+      const next = steps.find(function (step) { return !step.done; });
+      const items = itemCount();
+      if (state.published) {
+        return '<div class="home-greeting"><p class="eyebrow live">Live · ' + plural(items, 'item') + '</p>' +
+          '<h1 class="screen-title">Your menu is live.</h1><p class="lede">Diners can open it from your link or QR code.</p></div>' +
+          '<div class="card live-card"><div class="row between"><span class="badge badge-live">' + icon('dot', 11) + 'Live</span><span class="small muted">Updated just now</span></div>' +
+          '<div class="link-row"><span class="link-text">' + esc(publicUrl().replace('https://', '')) + '</span>' +
+          '<button class="icon-btn" data-action="copy-link" aria-label="Copy menu link">' + icon('copy', 17) + '</button></div>' +
+          '<div class="row gap-8"><button class="btn btn-primary" data-action="preview">View menu</button><button class="btn btn-secondary" data-action="go-qr">QR code</button></div></div>' +
+          '<div class="card checklist-card complete"><div class="row between"><strong>Launch checklist</strong><span class="badge badge-live-soft">' + done + '/3 done</span></div>' +
+          steps.map(checkRow).join('') + '</div>' +
+          '<button class="card menu-summary-card" data-action="go-menu"><span class="summary-icon">' + icon('book', 19) + '</span>' +
+          '<span><strong>Your menu</strong><span>' + plural(state.categories.length, 'category', 'categories') + ' · ' + plural(items, 'item') + '</span></span>' + icon('chevronRight', 17) + '</button>' +
+          feedbackCard();
+      }
+      return '<div class="home-greeting"><p class="eyebrow">Draft · only you can see this</p>' +
+        '<h1 class="screen-title">Let\'s get your menu live.</h1><p class="lede">Three steps. Stop and come back anytime.</p></div>' +
+        '<div class="card progress-card"><div class="row between"><strong>' + done + ' of 3 done</strong><span class="small muted">' + plural(items, 'item') + '</span></div>' +
+        '<div class="progress"><span style="width:' + ((done / 3) * 100) + '%"></span></div>' +
+        '<p class="small muted">' + (next ? 'Next: ' + esc(next.title) : 'All steps done.') + '</p></div>' +
+        '<div class="card checklist-card">' + steps.map(checkRow).join('') + '</div>' +
+        (next ? '<button class="btn btn-primary btn-block" data-action="' + next.action + '">' + esc(next.cta) + '</button>' : '') +
+        '<button class="card menu-summary-card" data-action="go-menu"><span class="summary-icon">' + icon('book', 19) + '</span>' +
+        '<span><strong>Your menu</strong><span>' + (state.categories.length ? plural(state.categories.length, 'category', 'categories') + ' · ' + plural(items, 'item') : 'Empty — add your first dish') + '</span></span>' + icon('chevronRight', 17) + '</button>' +
+        feedbackCard();
+    }
+    function tabsHomeBody() {
+      const steps = checklist();
+      const done = steps.filter(function (step) { return step.done; }).length;
+      const items = itemCount();
+      return '<div class="status-row"><span class="badge ' + (state.published ? 'badge-live' : 'badge-draft') + '">' +
+        (state.published ? icon('dot', 11) + 'Live' : 'Draft') + '</span>' +
+        '<span class="small muted">' + (state.published ? 'Diners can see your menu' : 'Only you can see this') + '</span></div>' +
+        '<h1 class="screen-title">' + esc(state.venue.name) + '</h1>' +
+        '<p class="lede">' + plural(state.categories.length, 'category', 'categories') + ' · ' + plural(items, 'item') + '</p>' +
+        '<div class="card checklist-card compact"><div class="row between"><strong>Launch checklist</strong><span class="small muted">' + done + '/3</span></div>' +
+        '<div class="progress" style="margin:4px 0 6px"><span style="width:' + ((done / 3) * 100) + '%"></span></div>' +
+        steps.map(checkRow).join('') + '</div>' +
+        '<div class="quick-grid">' +
+        '<button class="quick-card" data-action="go-menu"><span class="quick-icon">' + icon('book', 19) + '</span><strong>Menu</strong><span>' + plural(items, 'item') + '</span></button>' +
+        '<button class="quick-card" data-action="preview"><span class="quick-icon">' + icon('eye', 19) + '</span><strong>Preview</strong><span>See it as diners do</span></button>' +
+        '<button class="quick-card" data-action="' + (state.published ? 'go-qr' : 'publish') + '"><span class="quick-icon">' + icon('qr', 19) + '</span><strong>QR code</strong><span>' + (state.published ? 'Download & print' : 'Publish first') + '</span></button>' +
+        '<button class="quick-card" data-action="go-settings"><span class="quick-icon">' + icon('settings', 19) + '</span><strong>Settings</strong><span>Venue & account</span></button>' +
+        '</div>' +
+        (state.published ? '<div class="card live-card"><div class="row between"><strong>Public page</strong><span class="badge badge-live-soft">Live</span></div>' +
+          '<div class="link-row"><span class="link-text">' + esc(publicUrl().replace('https://', '')) + '</span>' +
+          '<button class="icon-btn" data-action="copy-link" aria-label="Copy menu link">' + icon('copy', 17) + '</button></div>' +
+          '<button class="btn btn-secondary btn-block" data-action="preview">Open public page</button></div>' : '') +
+        feedbackCard();
+    }
+    function homeHtml() {
+      if (state.loading) {
+        return screenFrame({ header: homeHeader(), body: skeletonMenu(), nav: state.shell === 'tabs' ? bottomNav('home') : '' });
+      }
+      if (state.loadError) {
+        return screenFrame({
+          header: homeHeader(),
+          body: '<div class="empty-state"><div class="empty-icon">' + icon('wifiOff', 27) + '</div><h2>Couldn\'t load your dashboard</h2><p>Check your connection and try again.</p><button class="btn btn-primary" data-action="retry-load">Try again</button></div>',
+          nav: state.shell === 'tabs' ? bottomNav('home') : ''
+        });
+      }
+      return screenFrame({
+        header: homeHeader(),
+        body: state.shell === 'hub' ? hubHomeBody() : tabsHomeBody(),
+        nav: state.shell === 'tabs' ? bottomNav('home') : '',
+        cls: 'home-screen'
+      });
+    }
+    /* ============================================================
+       MENU EDITOR
+       ============================================================ */
+    function menuHeader() {
+      return appHeader({
+        back: true,
+        title: 'Menu',
+        action: '<button class="text-action" data-action="preview">Preview</button>'
+      });
+    }
+    function menuEmptyHtml() {
+      const suggestions = ['Starters', 'Mains', 'Drinks', 'Desserts'];
+      return '<div class="empty-state">' +
+        '<div class="empty-icon">' + icon('book', 27) + '</div>' +
+        '<h2>Your menu is empty</h2>' +
+        '<p>Start with a category. You can add dishes inside it.</p>' +
+        '<div class="chip-grid center">' + suggestions.map(function (name) {
+          return '<button class="chip" data-action="quick-category" data-name="' + name + '">' + name + '</button>';
+        }).join('') + '</div>' +
+        '<button class="btn btn-primary" data-action="add-category">' + icon('plus', 17) + 'Add category</button>' +
+        '</div>';
+    }
+    function menuHtml() {
+      if (state.loading) {
+        return screenFrame({ header: menuHeader(), body: skeletonMenu(), nav: state.shell === 'tabs' ? bottomNav('menu') : '' });
+      }
+      if (state.loadError) {
+        return screenFrame({
+          header: menuHeader(),
+          body: '<div class="empty-state"><div class="empty-icon">' + icon('wifiOff', 27) + '</div><h2>Couldn\'t load your menu</h2><p>Your edits are safe. Check your connection and try again.</p><button class="btn btn-primary" data-action="retry-load">Try again</button></div>',
+          nav: state.shell === 'tabs' ? bottomNav('menu') : ''
+        });
+      }
+      const total = itemCount();
+      const body = (state.published ? liveBanner() : draftBanner()) +
+        '<div class="section-head"><div><h1 class="screen-title">Menu</h1>' +
+        '<p class="small muted">' + plural(state.categories.length, 'category', 'categories') + ' · ' + plural(total, 'item') + '</p></div>' +
+        '<button class="btn btn-sm btn-secondary" data-action="add-category">' + icon('plus', 15) + 'Category</button></div>' +
+        (state.categories.length ? state.categories.map(categoryCard).join('') : menuEmptyHtml()) +
+        (state.categories.length ? '<button class="btn btn-ghost btn-block add-cat-btn" data-action="add-category">' + icon('plus', 17) + 'Add category</button>' : '') +
+        '<p class="tip-line">' + icon('info', 15) + '<span>Tap a category to edit its dishes. Tap a price to change it fast.</span></p>';
+      return screenFrame({ header: menuHeader(), body: body, nav: state.shell === 'tabs' ? bottomNav('menu') : '' });
+    }
+    function categoryHtml() {
+      const category = categoryById(state.selectedCategoryId);
+      if (!category) {
+        return screenFrame({ header: menuHeader(), body: menuEmptyHtml(), nav: state.shell === 'tabs' ? bottomNav('menu') : '' });
+      }
+      const body = (state.published ? liveBanner() : '') +
+        '<div class="section-head"><div><p class="eyebrow">Category</p>' +
+        '<h1 class="screen-title">' + esc(category.name) + '</h1>' +
+        '<p class="small muted">' + plural(category.items.length, 'item') + '</p></div>' +
+        '<button class="icon-btn" data-action="category-menu" data-id="' + category.id + '" aria-label="Options for ' + esc(category.name) + '">' + icon('more', 20) + '</button></div>' +
+        (category.description ? '<p class="helper mb-16">' + esc(category.description) + '</p>' : '') +
+        (category.items.length
+          ? '<div class="card item-list">' + category.items.map(itemRow).join('') + '</div>'
+          : '<div class="empty-state"><div class="empty-icon">' + icon('plate', 27) + '</div><h2>No dishes yet</h2><p>Add your first dish to ' + esc(category.name) + '.</p>' +
+            '<button class="btn btn-primary" data-action="add-item" data-cat="' + category.id + '">' + icon('plus', 17) + 'Add dish</button></div>') +
+        '<p class="tip-line">' + icon('info', 15) + '<span>Tap a price to edit it. Toggle a dish off when you run out.</span></p>';
+      return screenFrame({
+        header: appHeader({ back: true, title: 'Menu', action: '<button class="text-action" data-action="preview">Preview</button>' }),
+        body: body,
+        footer: '<button class="btn btn-primary btn-block" data-action="add-item" data-cat="' + category.id + '">' + icon('plus', 17) + 'Add dish</button>',
+        nav: state.shell === 'tabs' ? bottomNav('menu') : ''
+      });
+    }
+
+    /* ============================================================
+       ITEM SHEET
+       ============================================================ */
+    function itemSheetHtml() {
+      const session = state.item;
+      if (!session) return menuHtml();
+      const draft = session.draft;
+      const errors = session.errors || {};
+      const isNew = session.isNew;
+      const body = (session.error
+        ? '<div class="banner banner-error">' + icon('alert', 17) + '<span>' + esc(session.error) + '</span>' +
+          '<button class="link-btn" style="margin-left:auto;color:inherit" data-action="retry-save">Retry</button></div>'
+        : '') +
+        '<div class="photo-field"><button type="button" class="photo-upload ' + (draft.photo ? 'has-photo' : '') + '" data-action="mock-photo" aria-label="' + (draft.photo ? 'Change photo' : 'Add photo') + '">' +
+        (draft.photo
+          ? '<span class="photo-gradient ' + draft.photo + '"></span><span class="photo-change">' + icon('camera', 15) + 'Change photo</span>'
+          : icon('camera', 25) + '<span>Add photo</span><span class="helper">Optional · one photo</span>') +
+        '</button></div>' +
+        '<div class="field"><label for="item-name">Dish name</label>' +
+        '<input class="input" id="item-name" value="' + esc(draft.name) + '" placeholder="e.g. Doro Wat" data-item-field="name"' + (isNew ? ' data-autofocus="true"' : '') + (errors.name ? ' aria-invalid="true"' : '') + '>' +
+        (errors.name ? errorHtml(errors.name) : '') + '</div>' +
+        '<div class="field"><label for="item-desc">Description <span class="optional">Optional</span></label>' +
+        '<textarea class="textarea" id="item-desc" rows="3" placeholder="What\'s in it? Any details diners should know." data-item-field="description" maxlength="200">' + esc(draft.description) + '</textarea>' +
+        '<span class="char-count"><span data-char-count>' + draft.description.length + '</span>/200</span></div>' +
+        '<div class="field"><label for="item-price">Price (ETB)</label>' +
+        '<div class="price-wrap"><span>ETB</span><input class="input" id="item-price" inputmode="decimal" value="' + esc(draft.price) + '" placeholder="380" data-item-field="price"' + (errors.price ? ' aria-invalid="true"' : '') + '></div>' +
+        '<p class="helper">Enter the price in birr. Example: 240 or 240.50.</p>' +
+        (errors.price ? errorHtml(errors.price) : '') + '</div>' +
+        '<div class="field"><label>Tags <span class="optional">Optional</span></label>' +
+        '<div class="tag-grid">' + TAGS.map(function (tag) {
+          return '<button type="button" class="tag-chip" aria-pressed="' + draft.tags.includes(tag) + '" data-action="toggle-tag" data-tag="' + tag + '">' + TAG_LABELS[tag] + '</button>';
+        }).join('') + '</div>' +
+        '<p class="helper">These help diners spot dishes that fit their diet.</p></div>' +
+        '<div class="card availability-card"><div class="row"><div><strong>Available today</strong>' +
+        '<p class="helper">Turn off when you run out. This saves instantly.</p></div>' +
+        '<button type="button" class="switch" role="switch" aria-checked="' + draft.available + '" data-action="sheet-availability" aria-label="Available today"></button></div></div>' +
+        (isNew ? '' : '<button type="button" class="btn btn-ghost btn-block danger-text" data-action="delete-item">' + icon('trash', 17) + 'Delete dish</button>');
+      return '<div class="screen sheet-screen">' +
+        '<header class="app-header sheet-header">' +
+        '<button class="icon-btn" data-action="close-item" aria-label="Close dish editor">' + icon('x') + '</button>' +
+        '<h1 class="header-title">' + (isNew ? 'New dish' : 'Edit dish') + '</h1>' +
+        '<span class="header-spacer"></span></header>' +
+        '<form id="item-form" data-form="item" class="sheet-form" novalidate>' +
+        '<div class="scroll">' + body + '</div>' +
+        '<footer class="screen-footer"><button class="btn btn-primary btn-block" type="submit"' + (session.saving ? ' disabled' : '') + '>' +
+        (session.saving ? spinnerHtml('Saving…') : (state.published ? 'Save — goes live' : 'Save dish')) +
+        '</button></footer></form></div>';
+    }
+    /* ============================================================
+       QR
+       ============================================================ */
+    function qrHtml() {
+      let body;
+      if (!state.published) {
+        body = '<div class="locked-state"><div class="lock-circle">' + icon('lock', 28) + '</div>' +
+          '<h2>Publish your menu first</h2>' +
+          '<p>Your QR code points to your public menu. It starts working when you publish.</p>' +
+          '<button class="btn btn-primary" data-action="publish">Publish menu</button>' +
+          '<button class="btn btn-ghost" data-action="preview">Preview menu</button></div>' +
+          '<div class="note-card">' + icon('info', 17) + '<div>After publishing you can download an A6 card, SVG and PNG.</div></div>';
+      } else {
+        body = '<div class="a6-preview"><div class="a6-top"><span class="wordmark wordmark-xs"><span class="wordmark-main">maed</span><span class="wordmark-sub">ማዕድ</span></span>' +
+          '<span class="a6-venue">' + esc(state.venue.name) + '</span></div>' +
+          '<div class="a6-qr">' + qrSvg() + '</div>' +
+          '<p class="a6-scan">Scan for menu</p>' +
+          '<p class="a6-url">' + esc(publicUrl().replace('https://', '')) + '</p></div>' +
+          '<div class="qr-actions">' +
+          '<button class="btn btn-primary btn-block" data-action="download-qr" data-format="A6">' + icon('download', 17) + 'Download A6 card</button>' +
+          '<div class="row gap-8"><button class="btn btn-secondary" style="flex:1" data-action="download-qr" data-format="SVG">' + icon('download', 16) + 'SVG</button>' +
+          '<button class="btn btn-secondary" style="flex:1" data-action="download-qr" data-format="PNG">' + icon('download', 16) + 'PNG</button></div>' +
+          '<button class="btn btn-ghost btn-block" data-action="copy-link">' + icon('copy', 16) + 'Copy menu link</button></div>' +
+          '<div class="card instruction-card"><h2>Test it before you print</h2><ol><li>Open your phone camera.</li><li>Point it at the QR on this screen.</li><li>Check your menu opens.</li></ol>' +
+          '<p class="helper">Printed QR codes are permanent. If you unpublish, they stop working.</p></div>' +
+          '<div class="note-card">' + icon('info', 17) + '<div><strong>Print shop tip:</strong> ask for 300dpi on thick matte paper. The A6 card is sized for a table tent.</div></div>' +
+          '<p class="tip-line">' + icon('info', 15) + '<span>Prototype QR graphic — the production build will generate a scannable code.</span></p>';
+      }
+      return screenFrame({
+        header: appHeader({ back: true, title: 'QR code' }),
+        body: body,
+        nav: state.shell === 'tabs' ? bottomNav('qr') : ''
+      });
+    }
+
+    /* ============================================================
+       SETTINGS
+       ============================================================ */
+    function settingsRow(options) {
+      const opts = options || {};
+      const tag = opts.static ? 'div' : 'button';
+      return '<' + tag + ' class="settings-row ' + (opts.danger ? 'danger' : '') + '"' +
+        (opts.static ? '' : ' data-action="' + opts.action + '"') + '>' +
+        (opts.iconName ? icon(opts.iconName, 18) : '') +
+        '<span>' + esc(opts.label) + '</span>' +
+        (opts.value ? '<span class="settings-value">' + esc(opts.value) + '</span>' : '') +
+        (opts.static ? '' : icon('chevronRight', 16)) +
+        '</' + tag + '>';
+    }
+    function settingsHtml() {
+      const body = '<div class="settings-group"><h2>Venue</h2><div class="settings-list">' +
+        settingsRow({ iconName: 'edit', label: 'Venue details', action: 'edit-venue' }) +
+        settingsRow({ iconName: 'qr', label: 'QR code', action: 'go-qr', value: state.published ? 'Ready' : 'Publish first' }) +
+        settingsRow({ iconName: 'eye', label: 'Preview public menu', action: 'preview' }) +
+        '</div></div>' +
+        '<div class="settings-group"><h2>Account</h2><div class="settings-list">' +
+        settingsRow({ iconName: 'user', label: 'Email', value: state.userEmail || 'owner@example.com', static: true }) +
+        settingsRow({ iconName: 'lock', label: 'Change password', action: 'change-password' }) +
+        settingsRow({ iconName: 'logout', label: 'Sign out', action: 'sign-out' }) +
+        '</div></div>' +
+        '<div class="settings-group"><h2>Support</h2><div class="settings-list">' +
+        settingsRow({ iconName: 'message', label: 'Send feedback', action: 'feedback' }) +
+        settingsRow({ iconName: 'phone', label: 'WhatsApp support', action: 'feedback' }) +
+        '</div></div>' +
+        (state.published
+          ? '<div class="settings-group danger-zone"><h2>Danger zone</h2><div class="settings-list">' +
+            settingsRow({ iconName: 'alert', label: 'Unpublish menu', action: 'unpublish', danger: true }) +
+            settingsRow({ iconName: 'trash', label: 'Delete account', action: 'delete-account', danger: true }) +
+            '</div><p class="helper" style="margin-top:6px">Unpublishing stops printed QR codes from working. Account deletion is manual during the pilot.</p></div>'
+          : '<div class="settings-group"><h2>Pilot</h2><div class="settings-list">' +
+            settingsRow({ iconName: 'trash', label: 'Delete account', action: 'delete-account', danger: true }) +
+            '</div><p class="helper" style="margin-top:6px">Account deletion is manual during the pilot.</p></div>') +
+        '<p class="settings-foot">maed pilot · Free during the pilot<br>Prototype v0.1 · Not production</p>';
+      return screenFrame({
+        header: appHeader({ back: true, title: 'Settings' }),
+        body: body,
+        nav: state.shell === 'tabs' ? bottomNav('settings') : ''
+      });
+    }
+
+    /* ============================================================
+       PUBLIC MENU PREVIEW
+       ============================================================ */
+    function publicPreviewHtml() {
+      if (state.preview === 'unavailable') return unavailableHtml();
+      if (state.preview === '404') return notFoundHtml();
+      const live = state.published;
+      const body = '<div class="public-topbar"><span class="badge badge-preview">' + (live ? 'Live preview' : 'Preview · not visible to diners') + '</span>' +
+        '<button class="icon-btn" data-action="close-preview" aria-label="Close preview">' + icon('x', 20) + '</button></div>' +
+        '<div class="public-scroll">' +
+        '<header class="public-hero"><div class="public-cover ' + (state.venue.cover ? 'has-cover' : '') + '"></div>' +
+        '<div class="public-logo">' + markSvg(28) + '</div>' +
+        '<div class="public-venue"><h1>' + esc(state.venue.name) + '</h1>' +
+        (state.venue.address ? '<p class="public-meta">' + icon('pin', 13) + '<span>' + esc(state.venue.address) + '</span></p>' : '') +
+        '<div class="public-contact">' +
+        (state.venue.phone ? '<span>' + icon('phone', 13) + esc(state.venue.phone) + '</span>' : '') +
+        (state.venue.instagram ? '<span>' + icon('instagram', 13) + '@' + esc(state.venue.instagram) + '</span>' : '') +
+        '</div></div></header>' +
+        (state.categories.length
+          ? '<nav class="public-chips" aria-label="Menu categories">' + state.categories.map(function (category, index) {
+              return '<button class="public-chip ' + (index === 0 ? 'active' : '') + '" data-action="scroll-category" data-id="' + category.id + '">' + esc(category.name) + '</button>';
+            }).join('') + '</nav>' +
+            '<main class="public-menu">' + state.categories.map(function (category) {
+              return '<section class="public-section" id="pub-cat-' + category.id + '"><h2>' + esc(category.name) + '</h2>' +
+                (category.description ? '<p class="helper">' + esc(category.description) + '</p>' : '') +
+                category.items.map(publicItem).join('') + '</section>';
+            }).join('') + '</main>'
+          : '<div class="public-empty"><h2>Your menu is still being prepared.</h2><p>Add a dish from your dashboard to see it here.</p></div>') +
+        '<footer class="public-footer"><div class="wordmark wordmark-xs"><span class="wordmark-main">maed</span><span class="wordmark-sub">ማዕድ</span></div>' +
+        '<p>Powered by maed · Updated just now</p></footer></div>';
+      return '<div class="public-screen">' + body + '</div>';
+    }
+    function unavailableHtml() {
+      return '<div class="unavailable-screen">' +
+        '<div class="public-topbar"><span class="badge badge-preview">Prototype preview · unavailable page</span>' +
+        '<button class="icon-btn" data-action="close-preview" aria-label="Close preview">' + icon('x', 20) + '</button></div>' +
+        '<div class="unavailable-body"><div class="mark-wrap">' + markSvg(62) + '</div>' +
+        '<h1>This menu isn\'t available right now.</h1>' +
+        '<p>The restaurant has taken its menu offline. If you\'re the owner, publish it from your dashboard.</p>' +
+        '<button class="btn btn-secondary" data-action="close-preview">Back to preview</button></div>' +
+        '<div class="unavailable-foot"><div class="wordmark wordmark-xs"><span class="wordmark-main">maed</span><span class="wordmark-sub">ማዕድ</span></div><p>Powered by maed</p></div></div>';
+    }
+    function notFoundHtml() {
+      return '<div class="unavailable-screen">' +
+        '<div class="public-topbar"><span class="badge badge-preview">Prototype preview · 404 page</span>' +
+        '<button class="icon-btn" data-action="close-preview" aria-label="Close preview">' + icon('x', 20) + '</button></div>' +
+        '<div class="unavailable-body"><div class="mark-wrap">' + markSvg(62) + '</div>' +
+        '<h1>We couldn\'t find that menu.</h1>' +
+        '<p>Check the link or scan the QR code again. Ask the restaurant for a fresh code if it still doesn\'t work.</p>' +
+        '<button class="btn btn-secondary" data-action="close-preview">Back to preview</button></div>' +
+        '<div class="unavailable-foot"><div class="wordmark wordmark-xs"><span class="wordmark-main">maed</span><span class="wordmark-sub">ማዕድ</span></div><p>Powered by maed</p></div></div>';
+    }
+    /* ============================================================
+       MODALS
+       ============================================================ */
+    function modalShell(content, label) {
+      return '<div class="overlay" role="presentation">' +
+        '<div class="backdrop" data-action="close-modal"></div>' +
+        '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' +
+        '<div class="sheet-handle"></div>' + content + '</div></div>';
+    }
+    function categoryModalHtml(modal) {
+      return '<form data-form="category" novalidate>' +
+        '<div class="sheet-head"><h2>' + (modal.mode === 'edit' ? 'Rename category' : 'New category') + '</h2>' +
+        '<p class="helper">Categories group your dishes on the public menu.</p></div>' +
+        '<div class="sheet-body"><div class="field"><label for="cat-name">Category name</label>' +
+        '<input class="input" id="cat-name" name="name" value="' + esc(modal.values ? modal.values.name : '') + '" placeholder="e.g. Mains" data-autofocus="true">' +
+        (modal.error ? errorHtml(modal.error) : '') + '</div>' +
+        '<div class="field"><label for="cat-desc">Description <span class="optional">Optional</span></label>' +
+        '<textarea class="textarea" id="cat-desc" name="description" rows="2" placeholder="A short note for diners.">' + esc(modal.values ? modal.values.description : '') + '</textarea></div></div>' +
+        '<div class="sheet-footer"><button type="button" class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+        '<button type="submit" class="btn btn-primary">' + (modal.mode === 'edit' ? 'Save' : 'Add category') + '</button></div></form>';
+    }
+    function categoryMenuModalHtml(modal) {
+      const category = categoryById(modal.catId);
+      if (!category) return '';
+      return '<div class="sheet-head"><h2>' + esc(category.name) + '</h2><p class="helper">Category options</p></div>' +
+        '<div class="sheet-body"><div class="settings-list">' +
+        '<button class="settings-row" data-action="rename-category">' + icon('edit', 18) + '<span>Rename category</span></button>' +
+        '<button class="settings-row danger" data-action="delete-category">' + icon('trash', 18) + '<span>Delete category</span></button>' +
+        '</div></div>' +
+        '<div class="sheet-footer"><button class="btn btn-secondary btn-block" data-action="close-modal">Cancel</button></div>';
+    }
+    function publishModalHtml(modal) {
+      const items = itemCount();
+      return '<div class="sheet-head"><div class="sheet-icon">' + icon('rocket', 23) + '</div>' +
+        '<h2>Publish your menu?</h2><p class="helper">Your link and QR start working immediately.</p></div>' +
+        '<div class="sheet-body"><div class="summary-box">' +
+        '<div class="row"><span>Menu</span><strong>' + plural(state.categories.length, 'category', 'categories') + ' · ' + plural(items, 'item') + '</strong></div>' +
+        '<div class="row"><span>Link</span><strong class="summary-link">' + esc(publicUrl().replace('https://', '')) + '</strong></div></div>' +
+        '<ul class="check-list"><li>' + icon('check', 15) + 'Diners can open your menu</li>' +
+        '<li>' + icon('check', 15) + 'Your QR code starts working</li>' +
+        '<li>' + icon('check', 15) + 'Future edits save instantly</li></ul>' +
+        '<div class="note-card">' + icon('info', 17) + '<div>Your link is permanent after publishing because printed QR codes point to it. You can still edit your menu anytime.</div></div>' +
+        (modal.error ? '<div class="banner banner-error" style="margin-top:14px">' + icon('alert', 17) + '<span>' + esc(modal.error) + '</span></div>' : '') +
+        '</div><div class="sheet-footer"><button class="btn btn-secondary" data-action="close-modal">Not yet</button>' +
+        '<button class="btn btn-primary" data-action="confirm-publish"' + (modal.loading ? ' disabled' : '') + '>' +
+        (modal.loading ? spinnerHtml('Publishing…') : 'Publish now') + '</button></div>';
+    }
+    function publishSuccessHtml() {
+      return '<div class="success-sheet"><div class="sheet-icon success">' + icon('check', 29) + '</div>' +
+        '<h2>You\'re live.</h2><p>Your menu is now visible at</p>' +
+        '<div class="link-row"><span class="link-text">' + esc(publicUrl().replace('https://', '')) + '</span>' +
+        '<button class="icon-btn" data-action="copy-link" aria-label="Copy menu link">' + icon('copy', 17) + '</button></div>' +
+        '<div class="sheet-footer column"><button class="btn btn-primary btn-block" data-action="qr-from-success">' + icon('qr', 17) + 'Get your QR code</button>' +
+        '<button class="btn btn-secondary btn-block" data-action="preview-from-success">View your menu</button>' +
+        '<button class="btn btn-ghost btn-block" data-action="close-modal">Back to dashboard</button></div></div>';
+    }
+    function unpublishModalHtml(modal) {
+      return '<div class="sheet-head"><div class="sheet-icon danger">' + icon('alert', 23) + '</div>' +
+        '<h2>Unpublish your menu?</h2><p class="helper">This takes your menu offline.</p></div>' +
+        '<div class="sheet-body"><div class="warning-box"><strong>Printed QR codes will stop working.</strong>' +
+        '<p>Diners who scan them will see “Menu unavailable” until you publish again.</p></div>' +
+        '<label class="checkline"><input type="checkbox" data-action="unpublish-ack"' + (modal.ack ? ' checked' : '') + '>' +
+        '<span>I understand my printed QR codes will stop working.</span></label></div>' +
+        '<div class="sheet-footer"><button class="btn btn-secondary" data-action="close-modal">Keep it live</button>' +
+        '<button class="btn btn-danger" data-action="confirm-unpublish"' + (modal.ack ? '' : ' disabled') + '>Unpublish</button></div>';
+    }
+    function deleteItemModalHtml(modal) {
+      return '<div class="sheet-head"><h2>Delete ' + esc(modal.dishName || 'this dish') + '?</h2>' +
+        '<p class="helper">' + (state.published ? 'This will disappear from your live menu immediately.' : 'This dish will be removed from your menu.') + ' This can\'t be undone.</p></div>' +
+        '<div class="sheet-footer"><button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+        '<button class="btn btn-danger" data-action="confirm-delete-item">Delete dish</button></div>';
+    }
+    function deleteCategoryModalHtml(modal) {
+      const category = categoryById(modal.catId);
+      const count = category ? category.items.length : 0;
+      return '<div class="sheet-head"><h2>Delete ' + esc(category ? category.name : 'this category') + '?</h2>' +
+        '<p class="helper">' + (count ? 'This will also delete ' + plural(count, 'dish', 'dishes') + '. ' : '') +
+        'This can\'t be undone.</p></div>' +
+        '<div class="sheet-footer"><button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+        '<button class="btn btn-danger" data-action="confirm-delete-category">Delete category</button></div>';
+    }
+    function discardModalHtml(modal) {
+      return '<div class="sheet-head"><h2>Discard changes?</h2>' +
+        '<p class="helper">Your edits to ' + esc(modal.dishName || 'this dish') + ' haven\'t been saved.</p></div>' +
+        '<div class="sheet-footer"><button class="btn btn-secondary" data-action="keep-editing">Keep editing</button>' +
+        '<button class="btn btn-danger" data-action="confirm-discard">Discard</button></div>';
+    }
+    function feedbackModalHtml() {
+      return '<div class="sheet-head"><h2>Tell us what\'s confusing</h2><p class="helper">We read every message during the pilot.</p></div>' +
+        '<div class="sheet-body"><div class="field"><label for="feedback-note">What happened?</label>' +
+        '<textarea class="textarea" id="feedback-note" rows="4" placeholder="Tell us what you were trying to do."></textarea></div>' +
+        '<div class="note-card">' + icon('info', 17) + '<div>We\'ll include your venue and the screen you were on so we can find the issue faster.</div></div></div>' +
+        '<div class="sheet-footer"><button class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+        '<button class="btn btn-primary" data-action="open-whatsapp">' + icon('message', 16) + 'Open WhatsApp</button></div>' +
+        '<p class="feedback-fallback">Prefer Telegram or email? Add the support contact before launch.</p>';
+    }
+    function venueModalHtml(modal) {
+      const values = modal.values || state.venue;
+      const locked = state.published;
+      return '<form data-form="venue" novalidate>' +
+        '<div class="sheet-head"><h2>Venue details</h2><p class="helper">These appear on your public menu.</p></div>' +
+        '<div class="sheet-body"><div class="field"><label for="venue-edit-name">Restaurant name</label>' +
+        '<input class="input" id="venue-edit-name" name="name" value="' + esc(values.name) + '" data-autofocus="true"></div>' +
+        '<div class="field"><label for="venue-edit-slug">Menu link</label>' +
+        '<div class="slug-box"><span class="slug-domain">' + PUBLIC_HOST + '/m/</span>' +
+        '<input class="input" id="venue-edit-slug" name="slug" value="' + esc(values.slug) + '" autocapitalize="none" spellcheck="false"' + (locked ? ' disabled' : '') + '></div>' +
+        (locked ? '<p class="helper">' + icon('lock', 13) + ' Locked after publishing because printed QR codes point here.</p>' : '<p class="helper">You can change this until you publish.</p>') +
+        '</div>' +
+        '<div class="field"><label for="venue-edit-address">Address <span class="optional">Optional</span></label>' +
+        '<input class="input" id="venue-edit-address" name="address" value="' + esc(values.address) + '"></div>' +
+        '<div class="field"><label for="venue-edit-phone">Phone <span class="optional">Optional</span></label>' +
+        '<input class="input" id="venue-edit-phone" name="phone" type="tel" inputmode="tel" value="' + esc(values.phone) + '"></div>' +
+        '<div class="field"><label for="venue-edit-instagram">Instagram <span class="optional">Optional</span></label>' +
+        '<input class="input" id="venue-edit-instagram" name="instagram" value="' + esc(values.instagram) + '" autocapitalize="none" spellcheck="false"></div>' +
+        (modal.error ? errorHtml(modal.error) : '') + '</div>' +
+        '<div class="sheet-footer"><button type="button" class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+        '<button type="submit" class="btn btn-primary">Save changes</button></div></form>';
+    }
+    function passwordModalHtml(modal) {
+      const values = modal.values || {};
+      return '<form data-form="password" novalidate>' +
+        '<div class="sheet-head"><h2>Change password</h2><p class="helper">You\'ll stay signed in on this device.</p></div>' +
+        '<div class="sheet-body"><div class="field"><label for="pw-current">Current password</label>' +
+        '<input class="input" id="pw-current" name="current" type="password" autocomplete="current-password" value="' + esc(values.current || '') + '"></div>' +
+        '<div class="field"><label for="pw-next">New password</label>' +
+        '<input class="input" id="pw-next" name="next" type="password" autocomplete="new-password" placeholder="At least 8 characters" value="' + esc(values.next || '') + '"></div>' +
+        '<div class="field"><label for="pw-confirm">Confirm new password</label>' +
+        '<input class="input" id="pw-confirm" name="confirm" type="password" autocomplete="new-password" value="' + esc(values.confirm || '') + '"></div>' +
+        (modal.error ? errorHtml(modal.error) : '') + '</div>' +
+        '<div class="sheet-footer"><button type="button" class="btn btn-secondary" data-action="close-modal">Cancel</button>' +
+        '<button type="submit" class="btn btn-primary">Save password</button></div></form>';
+    }
+    function modalHtml() {
+      const modal = state.modal;
+      if (!modal) return '';
+      switch (modal.name) {
+        case 'category': return modalShell(categoryModalHtml(modal), modal.mode === 'edit' ? 'Rename category' : 'New category');
+        case 'category-menu': return modalShell(categoryMenuModalHtml(modal), 'Category options');
+        case 'publish': return modalShell(publishModalHtml(modal), 'Publish your menu');
+        case 'publish-success': return modalShell(publishSuccessHtml(), 'Your menu is live');
+        case 'unpublish': return modalShell(unpublishModalHtml(modal), 'Unpublish your menu');
+        case 'delete-item': return modalShell(deleteItemModalHtml(modal), 'Delete dish');
+        case 'delete-category': return modalShell(deleteCategoryModalHtml(modal), 'Delete category');
+        case 'discard': return modalShell(discardModalHtml(modal), 'Discard changes');
+        case 'feedback': return modalShell(feedbackModalHtml(), 'Send feedback');
+        case 'venue': return modalShell(venueModalHtml(modal), 'Venue details');
+        case 'password': return modalShell(passwordModalHtml(modal), 'Change password');
+        default: return '';
+      }
+    }
+    /* ============================================================
+       REVIEW PANEL
+       ============================================================ */
+    const JUMPS = [
+      { key: 'auth', label: 'Sign up' },
+      { key: 'onboard-1', label: 'Onboarding 1' },
+      { key: 'onboard-2', label: 'Onboarding 2' },
+      { key: 'onboard-3', label: 'Onboarding 3' },
+      { key: 'home-draft', label: 'Home · draft' },
+      { key: 'menu', label: 'Menu editor' },
+      { key: 'category', label: 'Category' },
+      { key: 'item', label: 'Item sheet' },
+      { key: 'home-live', label: 'Home · live' },
+      { key: 'qr-live', label: 'QR · live' },
+      { key: 'settings', label: 'Settings' }
+    ];
+    const STATES = [
+      { key: 'empty-home', label: 'Empty menu · home', kind: 'empty' },
+      { key: 'empty-menu', label: 'No categories · editor', kind: 'empty' },
+      { key: 'loading', label: 'Menu loading', kind: 'loading' },
+      { key: 'load-error', label: 'Couldn\'t load menu', kind: 'error' },
+      { key: 'save-error', label: 'Couldn\'t save dish', kind: 'error' },
+      { key: 'unsaved', label: 'Unsaved changes guard', kind: 'unsaved' },
+      { key: 'publish-error', label: 'Couldn\'t publish', kind: 'error' },
+      { key: 'unavailable', label: 'Public · unavailable', kind: 'public' },
+      { key: 'not-found', label: 'Public · 404', kind: 'public' }
+    ];
+    function reviewPanelHtml() {
+      const eventRows = state.events.length
+        ? state.events.slice(-8).reverse().map(function (event) {
+            return '<div><span class="event-time">' + event.time + '</span> ' + esc(event.name) +
+              (event.props ? ' <span class="event-props">' + esc(JSON.stringify(event.props)) + '</span>' : '') + '</div>';
+          }).join('')
+        : '<div class="event-empty">No events yet. Tap through the app.</div>';
+      return '<div class="review-head"><span class="proto-badge">Throwaway prototype</span>' +
+        '<h1>Owner app</h1>' +
+        '<p class="review-sub">Signup → onboarding → menu → publish → QR. Ticket <a href="https://github.com/segni-gutema/maed/issues/8" target="_blank" rel="noopener">#8</a>. Tap through on the phone; use these controls to jump.</p>' +
+        '<button class="review-close" data-action="close-review" aria-label="Close prototype controls">' + icon('x', 18) + '</button></div>' +
+        '<div class="review-group"><h2>Navigation shell</h2>' +
+        '<div class="segmented"><button data-action="set-shell" data-shell="hub" class="' + (state.shell === 'hub' ? 'active' : '') + '">Hub</button>' +
+        '<button data-action="set-shell" data-shell="tabs" class="' + (state.shell === 'tabs' ? 'active' : '') + '">Tabs</button></div>' +
+        '<p class="review-note">' + (state.shell === 'hub'
+          ? 'No persistent nav. Home is a guided checklist; Menu and QR are reached from it.'
+          : 'Persistent bottom nav: Home, Menu, QR, Settings. Home is a status dashboard.') + '</p></div>' +
+        '<div class="review-group"><h2>Jump to screen</h2><div class="chip-grid">' +
+        JUMPS.map(function (jump) {
+          return '<button class="chip" data-action="jump" data-jump="' + jump.key + '">' + jump.label + '</button>';
+        }).join('') + '</div></div>' +
+        '<div class="review-group"><h2>States</h2><div class="state-list">' +
+        STATES.map(function (item) {
+          return '<button class="state-btn" data-action="apply-state" data-state="' + item.key + '">' +
+            '<span>' + item.label + '</span><span class="state-kind">' + item.kind + '</span></button>';
+        }).join('') + '</div></div>' +
+        '<div class="review-group"><h2>Demo data</h2><div class="row gap-8">' +
+        '<button class="btn btn-sm btn-secondary" data-action="load-demo">Load demo menu</button>' +
+        '<button class="btn btn-sm btn-ghost" data-action="reset">Reset</button></div>' +
+        '<p class="review-note">Reloading the page also resets. Nothing is saved.</p></div>' +
+        '<div class="review-group"><h2>Event log <span class="review-count">' + state.events.length + '</span></h2>' +
+        '<div class="event-log">' + eventRows + '</div>' +
+        '<p class="review-note">Candidate funnel events. #10 will settle the final list and payloads.</p></div>' +
+        '<div class="review-group"><p class="review-note">Brand tokens from #7. QR graphic is a placeholder. No production components. Venue content is placeholder; pilot identity pending #12.</p></div>';
+    }
+    function renderReviewPanel() {
+      const panel = document.getElementById('reviewPanel');
+      if (!panel) return;
+      panel.innerHTML = reviewPanelHtml();
+    }
+
+    /* ============================================================
+       RENDER
+       ============================================================ */
+    function appHtml() {
+      let html;
+      if (state.preview) html = publicPreviewHtml();
+      else if (state.screen === 'auth') html = authHtml();
+      else if (state.screen === 'onboarding') html = onboardingHtml();
+      else if (state.screen === 'home') html = homeHtml();
+      else if (state.screen === 'menu') html = menuHtml();
+      else if (state.screen === 'category') html = categoryHtml();
+      else if (state.screen === 'item') html = itemSheetHtml();
+      else if (state.screen === 'qr') html = qrHtml();
+      else if (state.screen === 'settings') html = settingsHtml();
+      else html = homeHtml();
+      return html + modalHtml();
+    }
+    function render(options) {
+      const opts = options || {};
+      const oldScroll = document.querySelector('[data-scroll]');
+      const scrollTop = opts.keepScroll && oldScroll ? oldScroll.scrollTop : 0;
+      const app = document.getElementById('app');
+      if (!app) return;
+      app.innerHTML = appHtml();
+      if (opts.keepScroll) {
+        const nextScroll = document.querySelector('[data-scroll]');
+        if (nextScroll) nextScroll.scrollTop = scrollTop;
+      }
+      renderReviewPanel();
+      document.body.classList.toggle('review-open', state.reviewOpen);
+      if (!opts.noFocus) {
+        const auto = document.querySelector('[data-autofocus]');
+        if (auto) requestAnimationFrame(function () { auto.focus(); });
+      }
+    }
+    function toast(message, type) {
+      const layer = document.getElementById('toastLayer');
+      if (!layer) return;
+      const kind = type || 'default';
+      const iconName = kind === 'success' ? 'check' : kind === 'error' ? 'alert' : 'info';
+      layer.innerHTML = '<div class="toast ' + kind + '">' + icon(iconName, 15) + '<span>' + esc(message) + '</span></div>';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { layer.innerHTML = ''; }, 2800);
+    }
+    /* ============================================================
+       NAVIGATION + MUTATIONS
+       ============================================================ */
+    function go(screen) {
+      state.screen = screen;
+      state.preview = null;
+      state.modal = null;
+      state.priceEditId = null;
+      render();
+    }
+    function goBack() {
+      if (state.preview) { state.preview = null; render(); return; }
+      if (state.screen === 'item') { requestCloseItem(); return; }
+      if (state.screen === 'category') { go('menu'); return; }
+      if (state.screen === 'onboarding') { onboardBack(); return; }
+      if (state.screen === 'menu' || state.screen === 'qr' || state.screen === 'settings') { go('home'); return; }
+      go('home');
+    }
+    function openModal(modal) {
+      state.modal = modal;
+      render();
+    }
+    function closeModal() {
+      state.modal = null;
+      render();
+    }
+    function startPublish() {
+      if (itemCount() === 0) {
+        toast('Add at least one dish first', 'error');
+        go('menu');
+        return;
+      }
+      openModal({ name: 'publish', loading: false, error: '' });
+    }
+    function confirmPublish() {
+      const modal = state.modal;
+      if (!modal || modal.name !== 'publish' || modal.loading) return;
+      modal.loading = true;
+      render();
+      setTimeout(function () {
+        if (!state.modal || state.modal.name !== 'publish') return;
+        if (state.forcePublishError) {
+          state.modal.loading = false;
+          state.modal.error = 'Couldn\'t publish. Check your connection and try again.';
+          render();
+          toast('Publish failed', 'error');
+          return;
+        }
+        state.published = true;
+        state.forcePublishError = false;
+        state.modal = { name: 'publish-success' };
+        logEvent('menu_published', { categories: state.categories.length, items: itemCount() });
+        render();
+      }, 850);
+    }
+    function unpublishMenu() {
+      if (!state.published) return;
+      state.published = false;
+      state.qrDownloaded = false;
+      state.modal = null;
+      state.screen = 'home';
+      logEvent('menu_unpublished');
+      toast('Menu unpublished', 'default');
+      render();
+    }
+    function downloadQr(format) {
+      if (!state.published) { toast('Publish your menu first', 'error'); return; }
+      state.qrDownloaded = true;
+      logEvent('qr_downloaded', { format: format });
+      toast(format === 'A6' ? 'A6 card downloaded (prototype)' : format + ' downloaded (prototype)', 'success');
+      render({ keepScroll: true });
+    }
+    function copyLink() {
+      copyText(publicUrl()).then(function () {
+        logEvent('menu_link_copied');
+        toast('Menu link copied', 'success');
+      }).catch(function () {
+        toast('Couldn\'t copy — long-press the link', 'error');
+      });
+    }
+    function openItem(id, categoryId) {
+      const found = id ? findItem(id) : null;
+      if (found) {
+        state.item = {
+          id: found.item.id,
+          categoryId: found.category.id,
+          isNew: false,
+          dirty: false,
+          saving: false,
+          error: '',
+          errors: {},
+          draft: {
+            name: found.item.name,
+            description: found.item.description,
+            price: priceInputValue(found.item.price),
+            available: found.item.available,
+            tags: found.item.tags.slice(),
+            photo: found.item.photo
+          }
+        };
+      } else {
+        state.item = {
+          id: null,
+          categoryId: categoryId,
+          isNew: true,
+          dirty: false,
+          saving: false,
+          error: '',
+          errors: {},
+          draft: { name: '', description: '', price: '', available: true, tags: [], photo: null }
+        };
+      }
+      state.screen = 'item';
+      render();
+    }
+    function requestCloseItem() {
+      const session = state.item;
+      if (!session) { go('menu'); return; }
+      if (session.dirty) {
+        openModal({ name: 'discard', dishName: session.draft.name || 'this dish' });
+        return;
+      }
+      state.item = null;
+      state.screen = session.categoryId ? 'category' : 'menu';
+      render();
+    }
+    function discardItemChanges() {
+      const session = state.item;
+      state.modal = null;
+      state.item = null;
+      state.screen = session && session.categoryId ? 'category' : 'menu';
+      toast('Changes discarded');
+      render();
+    }
+    function saveItem() {
+      const session = state.item;
+      if (!session || session.saving) return;
+      const nameInput = document.getElementById('item-name');
+      const descInput = document.getElementById('item-desc');
+      const priceInput = document.getElementById('item-price');
+      if (nameInput) session.draft.name = nameInput.value;
+      if (descInput) session.draft.description = descInput.value;
+      if (priceInput) session.draft.price = priceInput.value;
+      const errors = {};
+      const name = String(session.draft.name || '').trim();
+      if (!name) errors.name = 'Add a dish name.';
+      else if (name.length > 80) errors.name = 'Keep the name under 80 characters.';
+      if (String(session.draft.description || '').length > 200) errors.description = 'Keep the description under 200 characters.';
+      const price = parsePrice(session.draft.price);
+      if (!price.ok) errors.price = price.message;
+      session.errors = errors;
+      if (Object.keys(errors).length) { render(); return; }
+      session.draft.name = name;
+      session.draft.price = formatPrice(price.santim);
+      session.saving = true;
+      session.error = '';
+      render();
+      setTimeout(function () {
+        if (!state.item) return;
+        if (state.forceSaveError) {
+          state.item.saving = false;
+          state.item.error = 'Couldn\'t save. Check your connection and try again.';
+          render();
+          toast('Save failed', 'error');
+          return;
+        }
+        const category = categoryById(state.item.categoryId);
+        if (!category) { state.item = null; go('menu'); return; }
+        const draft = state.item.draft;
+        if (state.item.isNew) {
+          const newItem = {
+            id: uid('item'), name: draft.name, description: draft.description,
+            price: price.santim, available: draft.available, tags: draft.tags.slice(), photo: draft.photo
+          };
+          category.items.push(newItem);
+          logEvent('item_created', { category_id: category.id, item_id: newItem.id });
+        } else {
+          const existing = category.items.find(function (item) { return item.id === state.item.id; });
+          if (existing) {
+            existing.name = draft.name;
+            existing.description = draft.description;
+            existing.price = price.santim;
+            existing.available = draft.available;
+            existing.tags = draft.tags.slice();
+            existing.photo = draft.photo;
+            logEvent('item_updated', { item_id: existing.id });
+          }
+        }
+        state.forceSaveError = false;
+        state.item = null;
+        state.screen = 'category';
+        state.selectedCategoryId = category.id;
+        toast(state.published ? 'Saved — live' : 'Saved', 'success');
+        render();
+      }, 750);
+    }
+    function toggleSheetAvailability() {
+      const session = state.item;
+      if (!session) return;
+      session.draft.available = !session.draft.available;
+      const switchEl = document.querySelector('[data-action="sheet-availability"]');
+      if (switchEl) switchEl.setAttribute('aria-checked', String(session.draft.available));
+      if (!session.isNew) {
+        const found = findItem(session.id);
+        if (found) {
+          found.item.available = session.draft.available;
+          logEvent('item_availability_changed', { item_id: session.id, available: session.draft.available });
+          toast(session.draft.available ? 'Marked available' : 'Marked sold out', 'success');
+        }
+      }
+    }
+    function toggleTag(tag) {
+      const session = state.item;
+      if (!session) return;
+      const index = session.draft.tags.indexOf(tag);
+      if (index >= 0) session.draft.tags.splice(index, 1);
+      else session.draft.tags.push(tag);
+      session.dirty = true;
+      const chip = document.querySelector('[data-action="toggle-tag"][data-tag="' + tag + '"]');
+      if (chip) chip.setAttribute('aria-pressed', String(session.draft.tags.includes(tag)));
+    }
+    function mockPhoto() {
+      const session = state.item;
+      if (!session) return;
+      const current = session.draft.photo;
+      const index = current ? PHOTO_GRADIENTS.indexOf(current) : -1;
+      session.draft.photo = PHOTO_GRADIENTS[(index + 1) % PHOTO_GRADIENTS.length];
+      session.dirty = true;
+      render({ keepScroll: true });
+    }
+    function toggleAvailability(id) {
+      const found = findItem(id);
+      if (!found) return;
+      found.item.available = !found.item.available;
+      logEvent('item_availability_changed', { item_id: id, available: found.item.available });
+      const row = document.querySelector('[data-item="' + id + '"]');
+      if (row) {
+        row.classList.toggle('sold-out', !found.item.available);
+        const switchEl = row.querySelector('.switch');
+        if (switchEl) switchEl.setAttribute('aria-checked', String(found.item.available));
+        const meta = row.querySelector('.item-meta');
+        if (meta) meta.textContent = itemMetaText(found.item);
+      }
+      toast(found.item.available ? 'Marked available' : 'Marked sold out', 'success');
+    }
+    function beginPriceEdit(id) {
+      state.priceEditId = id;
+      render({ keepScroll: true });
+      requestAnimationFrame(function () {
+        const input = document.querySelector('[data-price-input="' + id + '"]');
+        if (input) { input.focus(); input.select(); }
+      });
+    }
+    function commitPrice(input, id, cancelled) {
+      if (priceCommitLock || !input) return;
+      priceCommitLock = true;
+      setTimeout(function () { priceCommitLock = false; }, 30);
+      if (cancelled) { state.priceEditId = null; render({ keepScroll: true }); return; }
+      const parsed = parsePrice(input.value);
+      if (!parsed.ok) {
+        toast(parsed.message, 'error');
+        state.priceEditId = null;
+        render({ keepScroll: true });
+        return;
+      }
+      const found = findItem(id);
+      if (found) {
+        found.item.price = parsed.santim;
+        logEvent('item_price_updated', { item_id: id, price_santim: parsed.santim });
+        toast(state.published ? 'Price updated — live' : 'Price updated', 'success');
+      }
+      state.priceEditId = null;
+      render({ keepScroll: true });
+    }
+    function deleteItemConfirmed() {
+      const modal = state.modal;
+      const session = state.item;
+      if (!modal || !session) return;
+      const found = findItem(session.id);
+      if (found) {
+        found.category.items = found.category.items.filter(function (item) { return item.id !== session.id; });
+        logEvent('item_deleted', { item_id: session.id });
+      }
+      state.modal = null;
+      state.item = null;
+      state.screen = 'category';
+      toast('Dish deleted');
+      render();
+    }
+    function openCategoryModal(mode, categoryId, presetName) {
+      let values = { name: presetName || '', description: '' };
+      if (mode === 'edit') {
+        const category = categoryById(categoryId);
+        if (!category) return;
+        values = { name: category.name, description: category.description || '' };
+      }
+      state.modal = { name: 'category', mode: mode, catId: categoryId || null, values: values, error: '' };
+      render();
+    }
+    function saveCategory() {
+      const modal = state.modal;
+      if (!modal || modal.name !== 'category') return;
+      const nameInput = document.getElementById('cat-name');
+      const descInput = document.getElementById('cat-desc');
+      const name = nameInput ? nameInput.value.trim() : '';
+      const description = descInput ? descInput.value.trim() : '';
+      modal.values = { name: name, description: description };
+      if (!name) { modal.error = 'Add a category name.'; render(); return; }
+      if (name.length > 40) { modal.error = 'Keep the category name under 40 characters.'; render(); return; }
+      if (modal.mode === 'edit') {
+        const category = categoryById(modal.catId);
+        if (category) {
+          category.name = name;
+          category.description = description;
+          logEvent('category_updated', { category_id: category.id });
+        }
+        state.modal = null;
+        toast('Category saved', 'success');
+        render();
+        return;
+      }
+      const category = { id: uid('cat'), name: name, description: description, items: [] };
+      state.categories.push(category);
+      logEvent('category_created', { category_id: category.id });
+      state.modal = null;
+      if (state.categories.length === 1) {
+        state.selectedCategoryId = category.id;
+        state.screen = 'category';
+      }
+      toast('Category added', 'success');
+      render();
+    }
+    function deleteCategoryConfirmed() {
+      const modal = state.modal;
+      if (!modal) return;
+      state.categories = state.categories.filter(function (category) { return category.id !== modal.catId; });
+      if (state.selectedCategoryId === modal.catId) state.selectedCategoryId = null;
+      state.modal = null;
+      state.screen = 'menu';
+      logEvent('category_deleted', { category_id: modal.catId });
+      toast('Category deleted');
+      render();
+    }
+    function saveVenue() {
+      const modal = state.modal;
+      if (!modal || modal.name !== 'venue') return;
+      const name = document.getElementById('venue-edit-name').value.trim();
+      const slug = state.published ? state.venue.slug : document.getElementById('venue-edit-slug').value.trim();
+      const address = document.getElementById('venue-edit-address').value.trim();
+      const phone = document.getElementById('venue-edit-phone').value.trim();
+      const instagram = document.getElementById('venue-edit-instagram').value.trim().replace(/^@/, '');
+      modal.values = { name: name, slug: slug, address: address, phone: phone, instagram: instagram };
+      const nameError = validateVenueName(name);
+      if (nameError) { modal.error = nameError; render(); return; }
+      if (!state.published) {
+        const slugResult = validateSlug(slug);
+        if (!slugResult.ok) { modal.error = slugResult.message; render(); return; }
+      }
+      state.venue.name = name;
+      state.venue.slug = slug;
+      state.venue.address = address;
+      state.venue.phone = phone;
+      state.venue.instagram = instagram;
+      state.modal = null;
+      logEvent('venue_updated');
+      toast('Venue saved', 'success');
+      render();
+    }
+    function savePassword() {
+      const modal = state.modal;
+      if (!modal || modal.name !== 'password') return;
+      const current = document.getElementById('pw-current').value;
+      const next = document.getElementById('pw-next').value;
+      const confirm = document.getElementById('pw-confirm').value;
+      modal.values = { current: current, next: next, confirm: confirm };
+      if (!current) { modal.error = 'Enter your current password.'; render(); return; }
+      if (next.length < 8) { modal.error = 'Use at least 8 characters for the new password.'; render(); return; }
+      if (next !== confirm) { modal.error = 'The new passwords don\'t match.'; render(); return; }
+      state.modal = null;
+      logEvent('password_changed');
+      toast('Password changed', 'success');
+      render();
+    }
+    function openFeedback() {
+      openModal({ name: 'feedback' });
+    }
+    function openWhatsApp() {
+      const noteInput = document.getElementById('feedback-note');
+      const note = noteInput && noteInput.value.trim() ? noteInput.value.trim() : 'I was trying to…';
+      const message = 'Hi maed — I\'m testing the owner dashboard.\nVenue: ' + (state.venue.name || 'not set') +
+        '\nScreen: ' + state.screen + '\nNote: ' + note;
+      window.open('https://wa.me/?text=' + encodeURIComponent(message), '_blank', 'noopener');
+      logEvent('feedback_opened', { channel: 'whatsapp', screen: state.screen });
+      state.modal = null;
+      toast('Opening WhatsApp…');
+      render();
+    }
+    function seedDemoMenu() {
+      state.categories = [
+        {
+          id: 'cat-starters', name: 'Starters', description: 'Small plates to share',
+          items: [
+            { id: 'item-sambusa', name: 'Sambusa', description: 'Crisp pastry filled with spiced beef.', price: 12000, available: true, tags: ['spicy'], photo: 'photo-a' },
+            { id: 'item-azifa', name: 'Azifa', description: 'Cool lentil salad with lime and green chili.', price: 18000, available: true, tags: ['vegan', 'fasting', 'gluten-free'], photo: null }
+          ]
+        },
+        {
+          id: 'cat-mains', name: 'Mains', description: '',
+          items: [
+            { id: 'item-doro', name: 'Doro Wat', description: 'Slow-cooked chicken stew with berbere and a boiled egg.', price: 38000, available: true, tags: ['spicy', 'gluten-free'], photo: 'photo-b' },
+            { id: 'item-shiro', name: 'Shiro', description: 'Silky chickpea stew with garlic and onion.', price: 22000, available: false, tags: ['vegan', 'fasting'], photo: 'photo-c' },
+            { id: 'item-tibs', name: 'Tibs', description: 'Pan-seared beef with rosemary and jalapeño.', price: 42000, available: true, tags: ['spicy', 'gluten-free'], photo: null },
+            { id: 'item-beyaynetu', name: 'Beyaynetu', description: 'A little of everything — lentils, greens, and shiro.', price: 30000, available: true, tags: ['vegetarian', 'fasting'], photo: 'photo-d' }
+          ]
+        },
+        {
+          id: 'cat-drinks', name: 'Drinks', description: '',
+          items: [
+            { id: 'item-buna', name: 'Buna', description: 'ቡና — Ethiopian coffee, served strong.', price: 8000, available: true, tags: ['vegan', 'fasting'], photo: 'photo-e' },
+            { id: 'item-avocado', name: 'Avocado Juice', description: 'Fresh avocado, lime, and a little honey.', price: 12000, available: true, tags: ['vegetarian'], photo: null }
+          ]
+        }
+      ];
+      state.selectedCategoryId = 'cat-mains';
+      state.venue = {
+        name: 'Selam Restaurant', slug: 'selam-restaurant',
+        address: 'Bole, Addis Ababa', phone: '+251 91 234 5678',
+        instagram: 'selam.restaurant', logo: false, cover: true
+      };
+      state.hasVenue = true;
+    }
+    function ensureDemo() {
+      if (!state.categories.length) seedDemoMenu();
+      if (!state.venue.name) seedDemoMenu();
+      state.hasVenue = true;
+    }
+    /* ============================================================
+       AUTH + ONBOARDING ACTIONS
+       ============================================================ */
+    function handleAuthSubmit() {
+      if (state.authLoading) return;
+      const emailInput = document.getElementById('auth-email');
+      const passwordInput = document.getElementById('auth-password');
+      const termsInput = document.getElementById('auth-terms');
+      const email = emailInput ? emailInput.value.trim() : '';
+      const password = passwordInput ? passwordInput.value : '';
+      const signup = state.authMode === 'signup';
+      state.userEmail = email;
+      state.authPassword = password;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        state.authError = 'Enter a valid email address.';
+        render();
+        return;
+      }
+      if (password.length < 8) {
+        state.authError = 'Use at least 8 characters for your password.';
+        render();
+        return;
+      }
+      if (signup && termsInput && !termsInput.checked) {
+        state.authError = 'Agree to the terms to create your account.';
+        render();
+        return;
+      }
+      state.authError = '';
+      state.authLoading = true;
+      render();
+      setTimeout(function () {
+        state.authLoading = false;
+        state.hasVenue = true;
+        if (signup) {
+          state.screen = 'onboarding';
+          state.onboardStep = 1;
+          state.onboard.errors = {};
+          logEvent('signup_completed', { provider: 'email' });
+        } else {
+          if (!state.categories.length) seedDemoMenu();
+          state.screen = 'home';
+          logEvent('signin_completed', { provider: 'email' });
+          toast('Welcome back', 'success');
+        }
+        render();
+      }, 750);
+    }
+    function handleGoogleAuth() {
+      if (state.authLoading) return;
+      const signup = state.authMode === 'signup';
+      state.authError = '';
+      state.authLoading = true;
+      state.userEmail = 'owner@gmail.com';
+      render();
+      setTimeout(function () {
+        state.authLoading = false;
+        state.hasVenue = true;
+        if (signup) {
+          state.screen = 'onboarding';
+          state.onboardStep = 1;
+          state.onboard.errors = {};
+          logEvent('signup_completed', { provider: 'google' });
+        } else {
+          if (!state.categories.length) seedDemoMenu();
+          state.screen = 'home';
+          logEvent('signin_completed', { provider: 'google' });
+          toast('Welcome back', 'success');
+        }
+        render();
+      }, 650);
+    }
+    function togglePasswordVisibility() {
+      const input = document.getElementById('auth-password');
+      const button = document.querySelector('[data-action="toggle-password"]');
+      if (!input) return;
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      if (button) {
+        button.innerHTML = icon(showing ? 'eye' : 'eyeOff', 18);
+        button.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      }
+    }
+    function onboardBack() {
+      if (state.onboardStep > 1) {
+        state.onboardStep -= 1;
+        state.onboard.errors = {};
+        render();
+      } else {
+        go('auth');
+      }
+    }
+    function captureOnboardStep2() {
+      const address = document.getElementById('venue-address');
+      const phone = document.getElementById('venue-phone');
+      const instagram = document.getElementById('venue-instagram');
+      if (address) state.onboard.address = address.value;
+      if (phone) state.onboard.phone = phone.value;
+      if (instagram) state.onboard.instagram = instagram.value;
+    }
+    function onboardNext() {
+      if (state.onboardStep === 1) {
+        const nameInput = document.getElementById('venue-name');
+        const slugInput = document.getElementById('venue-slug');
+        const name = nameInput ? nameInput.value.trim() : '';
+        const slug = slugInput ? slugInput.value.trim() : '';
+        const errors = {};
+        const nameError = validateVenueName(name);
+        if (nameError) errors.venueName = nameError;
+        const slugResult = validateSlug(slug);
+        if (!slugResult.ok) errors.slug = slugResult.message;
+        state.onboard.venueName = name;
+        state.onboard.slug = slug;
+        state.onboard.errors = errors;
+        if (Object.keys(errors).length) { render(); return; }
+        state.venue.name = name;
+        state.venue.slug = slug;
+        state.hasVenue = true;
+        logEvent('venue_created', { slug: slug });
+        state.onboardStep = 2;
+        state.onboard.errors = {};
+        render();
+        return;
+      }
+      if (state.onboardStep === 2) {
+        captureOnboardStep2();
+        state.onboardStep = 3;
+        state.onboard.errors = {};
+        logEvent('onboarding_details_completed', {
+          logo: state.onboard.logo, cover: state.onboard.cover,
+          has_address: !!state.onboard.address, has_phone: !!state.onboard.phone
+        });
+        render();
+        return;
+      }
+      finishOnboarding(false);
+    }
+    function skipOnboarding() {
+      if (state.onboardStep === 2) {
+        captureOnboardStep2();
+        state.onboardStep = 3;
+        state.onboard.errors = {};
+        logEvent('onboarding_details_skipped');
+        render();
+        return;
+      }
+      finishOnboarding(true);
+    }
+    function finishOnboarding(skip) {
+      if (!skip) {
+        const categoryInput = document.getElementById('first-category');
+        const itemInput = document.getElementById('first-item');
+        const priceInput = document.getElementById('first-price');
+        const categoryName = categoryInput ? categoryInput.value.trim() || 'Mains' : 'Mains';
+        const itemName = itemInput ? itemInput.value.trim() : '';
+        const priceValue = priceInput ? priceInput.value.trim() : '';
+        state.onboard.categoryName = categoryName;
+        state.onboard.itemName = itemName;
+        state.onboard.price = priceValue;
+        const errors = {};
+        let priceResult = null;
+        if (itemName || priceValue) {
+          if (!itemName) errors.itemName = 'Add a dish name.';
+          priceResult = parsePrice(priceValue);
+          if (!priceResult.ok) errors.price = priceResult.message;
+        }
+        state.onboard.errors = errors;
+        if (Object.keys(errors).length) { render(); return; }
+        if (itemName && priceResult && priceResult.ok) {
+          const category = { id: uid('cat'), name: categoryName, description: '', items: [] };
+          const item = {
+            id: uid('item'), name: itemName, description: '', price: priceResult.santim,
+            available: true, tags: [], photo: null
+          };
+          category.items.push(item);
+          state.categories.push(category);
+          state.selectedCategoryId = category.id;
+          logEvent('first_item_created', { category_id: category.id, item_id: item.id });
+        }
+      }
+      state.hasVenue = true;
+      state.screen = 'home';
+      state.onboardStep = 1;
+      state.onboard.errors = {};
+      logEvent('onboarding_completed', { skipped_item: skip });
+      toast(skip ? 'Dashboard ready' : 'Your menu is ready to edit', 'success');
+      render();
+    }
+    function mockUpload(kind) {
+      if (state.onboardStep === 2) captureOnboardStep2();
+      if (kind === 'logo') state.onboard.logo = !state.onboard.logo;
+      if (kind === 'cover') state.onboard.cover = !state.onboard.cover;
+      render({ keepScroll: true });
+    }
+    function updateSlugStatus() {
+      const holder = document.getElementById('slug-status');
+      if (holder) holder.innerHTML = slugStatusMarkup();
+    }
+
+    /* ============================================================
+       PRESETS
+       ============================================================ */
+    function applyPreset(key) {
+      state.modal = null;
+      state.preview = null;
+      state.priceEditId = null;
+      state.item = null;
+      state.forceSaveError = false;
+      state.forcePublishError = false;
+      state.loading = false;
+      state.loadError = false;
+      if (key === 'auth') {
+        state.screen = 'auth';
+        state.authMode = 'signup';
+        state.authError = '';
+        state.authLoading = false;
+      } else if (key === 'onboard-1') {
+        state.screen = 'onboarding';
+        state.onboardStep = 1;
+        state.onboard = initialState().onboard;
+        state.hasVenue = false;
+      } else if (key === 'onboard-2') {
+        state.screen = 'onboarding';
+        state.onboardStep = 2;
+        state.onboard.venueName = 'Selam Restaurant';
+        state.onboard.slug = 'selam-restaurant';
+        state.onboard.errors = {};
+        state.hasVenue = true;
+      } else if (key === 'onboard-3') {
+        state.screen = 'onboarding';
+        state.onboardStep = 3;
+        state.onboard.venueName = 'Selam Restaurant';
+        state.onboard.slug = 'selam-restaurant';
+        state.onboard.errors = {};
+        state.hasVenue = true;
+      } else if (key === 'home-draft') {
+        ensureDemo();
+        state.published = false;
+        state.qrDownloaded = false;
+        state.screen = 'home';
+      } else if (key === 'menu') {
+        ensureDemo();
+        state.screen = 'menu';
+      } else if (key === 'category') {
+        ensureDemo();
+        state.selectedCategoryId = state.categories[1] ? state.categories[1].id : state.categories[0].id;
+        state.screen = 'category';
+      } else if (key === 'item') {
+        ensureDemo();
+        const target = state.categories[1] && state.categories[1].items[0] ? state.categories[1].items[0] : state.categories[0].items[0];
+        if (target) { openItem(target.id); return; }
+      } else if (key === 'home-live') {
+        ensureDemo();
+        state.published = true;
+        state.screen = 'home';
+      } else if (key === 'qr-live') {
+        ensureDemo();
+        state.published = true;
+        state.screen = 'qr';
+      } else if (key === 'settings') {
+        ensureDemo();
+        state.screen = 'settings';
+      }
+      render();
+    }
+    function applyState(key) {
+      state.modal = null;
+      state.preview = null;
+      state.priceEditId = null;
+      state.item = null;
+      state.forceSaveError = false;
+      state.forcePublishError = false;
+      state.loading = false;
+      state.loadError = false;
+      if (key === 'empty-home') {
+        state.categories = [];
+        state.published = false;
+        state.qrDownloaded = false;
+        state.screen = 'home';
+        state.hasVenue = true;
+        render();
+        return;
+      }
+      if (key === 'empty-menu') {
+        state.categories = [];
+        state.screen = 'menu';
+        state.hasVenue = true;
+        render();
+        return;
+      }
+      if (key === 'loading') {
+        ensureDemo();
+        state.screen = 'menu';
+        state.loading = true;
+        render();
+        setTimeout(function () {
+          if (state.loading && state.screen === 'menu') {
+            state.loading = false;
+            render();
+          }
+        }, 2200);
+        return;
+      }
+      if (key === 'load-error') {
+        ensureDemo();
+        state.screen = 'menu';
+        state.loadError = true;
+        render();
+        return;
+      }
+      if (key === 'save-error') {
+        ensureDemo();
+        state.forceSaveError = true;
+        state.screen = 'category';
+        state.selectedCategoryId = 'cat-mains';
+        openItem('item-doro');
+        toast('Tap Save to see the error', 'default');
+        return;
+      }
+      if (key === 'unsaved') {
+        ensureDemo();
+        state.screen = 'category';
+        state.selectedCategoryId = 'cat-mains';
+        openItem('item-doro');
+        if (state.item) {
+          state.item.draft.description = (state.item.draft.description || '') + ' (edited)';
+          state.item.dirty = true;
+        }
+        toast('Tap X or back to see the guard', 'default');
+        return;
+      }
+      if (key === 'publish-error') {
+        ensureDemo();
+        state.published = false;
+        state.screen = 'home';
+        state.forcePublishError = true;
+        state.modal = { name: 'publish', loading: false, error: '' };
+        render();
+        toast('Tap Publish now to see the error', 'default');
+        return;
+      }
+      if (key === 'unavailable') {
+        state.preview = 'unavailable';
+        render();
+        return;
+      }
+      if (key === 'not-found') {
+        state.preview = '404';
+        render();
+        return;
+      }
+    }
+    function loadDemo() {
+      seedDemoMenu();
+      state.published = false;
+      state.qrDownloaded = false;
+      state.screen = 'home';
+      state.modal = null;
+      state.preview = null;
+      toast('Demo menu loaded', 'success');
+      render();
+    }
+    function resetPrototype() {
+      const open = state.reviewOpen;
+      state = initialState();
+      state.reviewOpen = open;
+      render();
+      toast('Prototype reset');
+    }
+    /* ============================================================
+       EVENT HANDLING
+       ============================================================ */
+    function handleAppClick(event) {
+      const target = event.target.closest('[data-action]');
+      if (!target) return;
+      const action = target.dataset.action;
+      if (target.tagName === 'A' && action === 'noop') { event.preventDefault(); return; }
+      if (target.matches('input[type="checkbox"]')) return;
+      if (target.tagName === 'A' && !action) return;
+      event.preventDefault();
+      switch (action) {
+        case 'noop': break;
+        case 'auth-mode':
+          state.authMode = target.dataset.mode;
+          state.authError = '';
+          render();
+          break;
+        case 'google-auth': handleGoogleAuth(); break;
+        case 'toggle-password': togglePasswordVisibility(); break;
+        case 'feedback': openFeedback(); break;
+        case 'onboard-back': onboardBack(); break;
+        case 'onboard-next': onboardNext(); break;
+        case 'skip-onboard': skipOnboarding(); break;
+        case 'finish-onboard': finishOnboarding(false); break;
+        case 'mock-upload': mockUpload(target.dataset.kind); break;
+        case 'back': goBack(); break;
+        case 'go-home': go('home'); break;
+        case 'go-menu': go('menu'); break;
+        case 'go-qr': go('qr'); break;
+        case 'go-settings': go('settings'); break;
+        case 'open-category':
+          state.selectedCategoryId = target.dataset.id;
+          go('category');
+          break;
+        case 'category-menu': openModal({ name: 'category-menu', catId: target.dataset.id }); break;
+        case 'add-category': openCategoryModal('add'); break;
+        case 'quick-category': openCategoryModal('add', null, target.dataset.name); break;
+        case 'rename-category': {
+          const catId = state.modal ? state.modal.catId : null;
+          state.modal = null;
+          openCategoryModal('edit', catId);
+          break;
+        }
+        case 'delete-category': {
+          const catId = state.modal ? state.modal.catId : null;
+          state.modal = { name: 'delete-category', catId: catId };
+          render();
+          break;
+        }
+        case 'confirm-delete-category': deleteCategoryConfirmed(); break;
+        case 'add-item': openItem(null, target.dataset.cat); break;
+        case 'open-item': openItem(target.dataset.id); break;
+        case 'edit-price': beginPriceEdit(target.dataset.id); break;
+        case 'toggle-availability': toggleAvailability(target.dataset.id); break;
+        case 'close-item': requestCloseItem(); break;
+        case 'sheet-availability': toggleSheetAvailability(); break;
+        case 'mock-photo': mockPhoto(); break;
+        case 'toggle-tag': toggleTag(target.dataset.tag); break;
+        case 'delete-item':
+          if (state.item) {
+            state.modal = { name: 'delete-item', dishName: state.item.draft.name || 'this dish' };
+            render();
+          }
+          break;
+        case 'confirm-delete-item': deleteItemConfirmed(); break;
+        case 'publish': startPublish(); break;
+        case 'confirm-publish': confirmPublish(); break;
+        case 'qr-from-success':
+          state.modal = null;
+          state.screen = 'qr';
+          render();
+          break;
+        case 'preview-from-success':
+          state.modal = null;
+          state.returnScreen = 'home';
+          state.preview = 'menu';
+          logEvent('menu_previewed', { from: 'publish_success' });
+          render();
+          break;
+        case 'unpublish': openModal({ name: 'unpublish', ack: false }); break;
+        case 'confirm-unpublish':
+          if (state.modal && state.modal.ack) unpublishMenu();
+          break;
+        case 'download-qr': downloadQr(target.dataset.format); break;
+        case 'copy-link': copyLink(); break;
+        case 'preview':
+          state.returnScreen = state.screen;
+          state.preview = 'menu';
+          state.modal = null;
+          logEvent('menu_previewed', { from: state.screen });
+          render();
+          break;
+        case 'close-preview':
+          state.preview = null;
+          render();
+          break;
+        case 'scroll-category': {
+          const section = document.getElementById('pub-cat-' + target.dataset.id);
+          if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const chips = document.querySelectorAll('.public-chip');
+          chips.forEach(function (chip) { chip.classList.toggle('active', chip === target); });
+          break;
+        }
+        case 'retry-load':
+          state.loadError = false;
+          state.loading = true;
+          render();
+          setTimeout(function () {
+            if (state.loading) { state.loading = false; render(); }
+          }, 900);
+          break;
+        case 'retry-save':
+          if (state.item) state.item.error = '';
+          saveItem();
+          break;
+        case 'keep-editing':
+          state.modal = null;
+          render();
+          break;
+        case 'confirm-discard': discardItemChanges(); break;
+        case 'edit-venue': openModal({ name: 'venue', values: Object.assign({}, state.venue), error: '' }); break;
+        case 'change-password': openModal({ name: 'password', error: '' }); break;
+        case 'sign-out':
+          state.screen = 'auth';
+          state.authMode = 'signin';
+          state.userEmail = '';
+          state.modal = null;
+          state.preview = null;
+          logEvent('sign_out');
+          toast('Signed out');
+          render();
+          break;
+        case 'delete-account':
+          state.modal = { name: 'feedback' };
+          render();
+          toast('Tell us in the message — deletion is manual');
+          break;
+        case 'open-whatsapp': openWhatsApp(); break;
+        case 'close-modal': closeModal(); break;
+        default: break;
+      }
+    }
+    function handleAppInput(event) {
+      const target = event.target;
+      if (target.id === 'auth-password') {
+        state.authPassword = target.value;
+        return;
+      }
+      if (target.dataset.autoslug) {
+        state.onboard.venueName = target.value;
+        if (!state.onboard.slugTouched) {
+          const slug = slugify(target.value);
+          state.onboard.slug = slug;
+          const slugInput = document.getElementById('venue-slug');
+          if (slugInput) slugInput.value = slug;
+          updateSlugStatus();
+        }
+        return;
+      }
+      if (target.dataset.slug) {
+        state.onboard.slug = target.value;
+        state.onboard.slugTouched = true;
+        updateSlugStatus();
+        return;
+      }
+      if (target.dataset.itemField && state.item) {
+        const field = target.dataset.itemField;
+        state.item.draft[field] = target.value;
+        state.item.dirty = true;
+        if (field === 'description') {
+          const count = document.querySelector('[data-char-count]');
+          if (count) count.textContent = target.value.length;
+        }
+        return;
+      }
+    }
+    function handleAppChange(event) {
+      const target = event.target;
+      if (target.dataset.action === 'unpublish-ack' && state.modal) {
+        state.modal.ack = target.checked;
+        render();
+      }
+    }
+    function handleAppSubmit(event) {
+      const form = event.target.closest('form[data-form]');
+      if (!form) return;
+      event.preventDefault();
+      const kind = form.dataset.form;
+      if (kind === 'auth') handleAuthSubmit();
+      else if (kind === 'onboard-1' || kind === 'onboard-2' || kind === 'onboard-3') onboardNext();
+      else if (kind === 'item') saveItem();
+      else if (kind === 'category') saveCategory();
+      else if (kind === 'venue') saveVenue();
+      else if (kind === 'password') savePassword();
+    }
+    function handleAppKeydown(event) {
+      const target = event.target;
+      if (target.dataset.priceInput) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          target.blur();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          target.dataset.cancelled = 'true';
+          target.blur();
+        }
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (state.modal) { closeModal(); return; }
+        if (state.preview) { state.preview = null; render(); return; }
+        if (state.screen === 'item') { requestCloseItem(); return; }
+        if (state.screen === 'onboarding') { onboardBack(); return; }
+      }
+    }
+    function handleAppFocusOut(event) {
+      const target = event.target;
+      if (!target.dataset || !target.dataset.priceInput) return;
+      const cancelled = target.dataset.cancelled === 'true';
+      commitPrice(target, target.dataset.priceInput, cancelled);
+    }
+    function init() {
+      const app = document.getElementById('app');
+      const panel = document.getElementById('reviewPanel');
+      const fab = document.getElementById('reviewFab');
+      const backdrop = document.getElementById('reviewBackdrop');
+      app.addEventListener('click', handleAppClick);
+      app.addEventListener('input', handleAppInput);
+      app.addEventListener('change', handleAppChange);
+      app.addEventListener('submit', handleAppSubmit);
+      app.addEventListener('keydown', handleAppKeydown);
+      app.addEventListener('focusout', handleAppFocusOut);
+      panel.addEventListener('click', function (event) {
+        const target = event.target.closest('[data-action]');
+        if (!target) return;
+        const action = target.dataset.action;
+        if (action === 'set-shell') { state.shell = target.dataset.shell; render(); }
+        else if (action === 'jump') applyPreset(target.dataset.jump);
+        else if (action === 'apply-state') applyState(target.dataset.state);
+        else if (action === 'load-demo') loadDemo();
+        else if (action === 'reset') resetPrototype();
+        else if (action === 'close-review') { state.reviewOpen = false; render(); }
+      });
+      fab.addEventListener('click', function () { state.reviewOpen = true; render(); });
+      backdrop.addEventListener('click', function () { state.reviewOpen = false; render(); });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && state.reviewOpen) {
+          state.reviewOpen = false;
+          render();
+        }
+      });
+      render();
+    }
+    init();
+  </script>
+</body>
+</html>
