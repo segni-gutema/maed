@@ -33,6 +33,7 @@
 - Tabs persist bottom nav: Home / Menu / QR / Settings.
 - Item editor is a route (not a modal) — back button returns to category.
 - Onboarding steps push routes; back button steps backward.
+- Route guards: unauthenticated `/dashboard/*` → `/sign-in?next=...`; authenticated `/sign-in` → `/dashboard` (or `/onboarding/step1` when no venue exists). `/dashboard/*` without a venue → `/onboarding/step1`; `/onboarding/*` with a venue → `/dashboard` (the wizard is not re-enterable after step 1).
 - 401 on any mutating action → save draft to `sessionStorage` → redirect to `/sign-in?redirect=...` → restore after re-auth.
 
 ---
