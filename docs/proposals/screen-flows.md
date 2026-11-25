@@ -47,8 +47,10 @@
 **No email verification gate:** Sign-up signs in immediately.
 **No password reset:** Sign-in shows helper: "No password reset yet. If you're locked out, message us on WhatsApp."
 **Duplicate email handling:**
-- Email/password sign-up with existing email → inline error: "An account with this email already exists. Sign in with Google or use your password."
-- Google sign-in with existing email/password account → blocked (Better Auth `account_not_linked`). User must sign in with email/password first, then link Google in Settings, OR sign up with Google first.
+- Email/password sign-up with an existing email → inline error: "An account with this email already exists. Sign in instead."
+- Google sign-in where the email belongs to an existing email/password account → blocked by Better Auth (`account_not_linked`) because the local email is unverified. Show: "This email is already registered with a password. Sign in with your password, or message us on WhatsApp if you're locked out."
+- Email/password sign-in where the account is Google-only → generic "Email or password is incorrect. If you signed up with Google, use Continue with Google."
+- There is **no self-serve link-Google flow** in v1. Owners sign in with the method they created; duplicate accounts are merged by the operator (see §9.3). This is why Google is offered first.
 
 **Validation:**
 - Email: browser `type="email"` + server `z.email()`
@@ -424,7 +426,9 @@ export const validationCopy = {
   auth: {
     email: "Enter a valid email address.",
     passwordMin: "Password must be at least 8 characters.",
-    duplicate: "An account with this email already exists. Sign in with Google or use your password.",
+    duplicate: "An account with this email already exists. Sign in instead.",
+    googleBlocked: "This email is already registered with a password. Sign in with your password, or message us on WhatsApp if you're locked out.",
+    wrongMethod: "Email or password is incorrect. If you signed up with Google, use Continue with Google.",
   },
 };
 ```
