@@ -27,6 +27,7 @@
 | `/m/:slug` | Public menu (cached) | public | Fast, SEO, OG tags |
 | `/m/:slug` (unpublished) | Branded unavailable page | public | HTTP 404, `noindex` |
 | `/m/unknown` | Branded 404 page | public | HTTP 404, `noindex` |
+| `/account-deleted` | Post-deletion confirmation | public | HTTP 200, `noindex`; no session |
 
 **Navigation rules:**
 - Tabs persist bottom nav: Home / Menu / QR / Settings.
@@ -67,7 +68,7 @@
 
 **Auto-suggest:** Slug from Latin venue name via `slugify()` (NFKD, remove diacritics, lowercase, collapse non-alnum to `-`, trim `-`, slice 40).
 **Non-Latin names:** Slug field blank + helper: "Enter a Latin link name (e.g. `selam-restaurant`)."
-**Reserved words:** `api`, `auth`, `dashboard`, `m`, `menu`, `qr`, `settings`, `demo`, `signin`, `signup`, `onboarding`, `preview`, `admin`, `health`, `robots`, `sitemap`, `favicon`, `manifest`, `sw`, `well-known`, `assets`, `static`, `images`, `img`, `uploads`, `files`, `api`, `v1`, `v2`, `graphql`, `rest`, `webhook`, `callback`, `oauth`, `login`, `logout`, `register`, `password`, `reset`, `verify`, `confirm`, `unsubscribe`, `privacy`, `terms`, `legal`, `cookie`, `gdpr`, `contact`, `support`, `help`, `faq`, `about`, `blog`, `news`, `press`, `careers`, `jobs`, `team`, `company`, `partner`, `affiliate`, `referral`, `promo`, `discount`, `offer`, `sale`, `free`, `trial`, `demo`, `test`, `staging`, `dev`, `prod`, `production`, `local`, `localhost`.
+**Reserved words:** `api`, `auth`, `dashboard`, `m`, `menu`, `qr`, `settings`, `demo`, `signin`, `signup`, `onboarding`, `preview`, `admin`, `health`, `robots`, `sitemap`, `favicon`, `manifest`, `sw`, `well-known`, `assets`, `static`, `images`, `img`, `uploads`, `files`, `api`, `v1`, `v2`, `graphql`, `rest`, `webhook`, `callback`, `oauth`, `login`, `logout`, `register`, `password`, `reset`, `verify`, `confirm`, `unsubscribe`, `privacy`, `terms`, `legal`, `cookie`, `gdpr`, `contact`, `support`, `help`, `faq`, `about`, `blog`, `news`, `press`, `careers`, `jobs`, `team`, `company`, `partner`, `affiliate`, `referral`, `promo`, `discount`, `offer`, `sale`, `free`, `trial`, `demo`, `test`, `staging`, `dev`, `prod`, `production`, `local`, `localhost`, `account-deleted`.
 
 **Live availability check:** On blur, debounced 300ms → `GET /api/slug/check?slug=...` → inline status pill (✓ Available / ✗ Taken / ✗ Reserved).
 **Lock after first publish:** Slug field disabled in Settings after `first_published_at` is set. Server action rejects slug change if `first_published_at IS NOT NULL`.
@@ -228,7 +229,7 @@
 | Venue editor (sheet) | any field | Close confirmation | "Discard changes?" |
 | Onboarding steps | any field | Back button steps backward (preserves data in state) | No guard — data persists in onboarding state until complete |
 
-**Draft persistence:** Onboarding state held in React state (or `sessionStorage` for page refresh resilience). Item editor draft in `sessionStorage` keyed by `itemId` (cleared on Save/Discard).
+**Draft persistence:** Onboarding state held in React state (or `sessionStorage` for page refresh resilience). Item editor draft in `sessionStorage` keyed by `itemId` (cleared on Save/Discard). Account deletion clears every `sessionStorage` draft for that owner before redirecting.
 
 ---
 
@@ -290,17 +291,67 @@ https://wa.me/<WHATSAPP_NUMBER>?text=
 
 ---
 
-## 9. Manual / Admin Recovery Affordances
+## 9. Account Deletion & Manual Recovery
+
+### 9.1 Self-serve account deletion (v1)
+
+**Entry:** Settings → Danger zone → "Delete account" (visible for every signed-in owner, whether draft or published).
+
+**Step 1 — re-authentication**
+- Credential account: enter current password.
+- Google-only account: "Continue with Google" to re-authenticate.
+- Account with both: default to password, with "Use Google instead".
+- A session older than the Better Auth `freshAge` (1 day) must re-authenticate. A failed or cancelled re-auth returns to the deletion screen with an inline error and no deletion.
+
+**Step 2 — final confirmation**
+- Title: "Delete your account?"
+- Body: "This permanently deletes your venue, menu, categories, dishes, photos, and public link. Your printed QR codes will stop working. This can't be undone."
+- If published: "Your menu is live right now. Deleting your account takes it offline immediately."
+- If the owner only wants to take the menu offline: "Unpublish instead" link opens the unpublish modal; deletion is cancelled.
+- Typed confirmation: type `DELETE` to enable the destructive button.
+- CTA: "Delete account" (danger, disabled until `DELETE` matches) / "Cancel".
+- Loading: "Deleting…", modal cannot close.
+- Error: "Couldn't delete your account. Nothing was removed. Try again." (transaction rollback, session kept).
+- Success: redirect to `/account-deleted` (public, `noindex`) with "Your account and menu have been deleted."; session cookie cleared.
+
+**Server action contract**
+1. Validate session and re-authenticate.
+2. Load venue and collect `logo_url`, `cover_url`, item `photo_url` values.
+3. One DB transaction:
+   - Insert the venue slug into `retired_slug` (see 9.2).
+   - Delete venue (cascades categories/items; `venue.owner_id` is `RESTRICT`, so venue first).
+   - Delete sessions/accounts explicitly if FKs do not cascade; delete user row last.
+   - `funnel_event.venue_id` and `funnel_event.user_id` become `NULL` via `ON DELETE SET NULL`; history is kept.
+4. Commit.
+5. Best-effort `del()` each Blob URL; log failures; orphaned blobs accepted.
+6. `updateTag('venue:' + venueId)` so `/m/[slug]` is a 404 immediately.
+7. Clear session cookie; redirect `/account-deleted`.
+
+**No grace period in v1.** Deletion is immediate and irreversible. A grace period needs a `deleted_at` tombstone and a cleanup job; defer unless the user asks for it. Re-auth + typed `DELETE` is the safety mechanism.
+
+**Scope amendment:** This supersedes the "manual deletion by email" clause in #2 and the "Account deletion stays operator-manual" note in #9. The initial migration must add `retired_slug` (9.2). Record both when closing #10.
+
+### 9.2 Slug retirement (printed-QR permanence)
+
+A printed QR encodes `/m/<slug>` forever. If a deleted venue's slug were reused, an old QR would resolve to a different restaurant. Therefore:
+
+- Add `retired_slug` (`slug varchar(40) primary key`, `retired_at timestamptz not null default now()`).
+- On account deletion, insert the venue slug into `retired_slug` in the same transaction as the venue delete.
+- Slug availability checks and venue create/update actions reject any slug present in `retired_slug` with "That link name is unavailable. Try another."
+- The public menu treats a retired slug as unknown → branded 404 (no venue name).
+- This is a small addition to the #9 schema; the initial migration includes it. No data backfill needed.
+
+### 9.3 Operator-manual recovery (unchanged)
 
 | Scenario | Recovery Path |
 |----------|---------------|
 | Forgotten password (email/password user) | Operator resets `account.password` via `hashPassword()` in DB, or uses `auth.api.setPassword` if signed in as user. Sessions survive unless revoked. |
 | Forgotten password (Google-only user) | Sign in with Google (no password needed). If they want a password later: Settings → "Set a password". |
-| Locked/lost account | Operator deletes user row; user re-signs up. No self-service deletion email flow. |
+| Locked/lost account | Operator helps via WhatsApp; no password reset exists. |
 | Duplicate account (email/password + Google) | Operator merges: reassign `venue.owner_id` to surviving user, delete duplicate user. |
-| Self-serve delete account | Settings → Danger zone → "Delete account" → opens feedback modal (user messages operator) → operator manually deletes. No automated self-serve in v1. |
+| Deleted account | Irreversible. Operator cannot restore. The retired slug stays retired. |
 
-**Enable in auth config:** `user.deleteUser: { enabled: true }` for the Settings button (shows feedback modal, not direct delete).
+**No admin UI in v1.** Operator actions are DB/script-level. Feedback WhatsApp deep link is the entry point.
 
 ---
 
@@ -317,7 +368,7 @@ Exactly four server-side events. Written async (never blocks user action). Exclu
 
 **UTM attribution:** On landing page, parse `utm_source/medium/campaign/content/term` from URL → store in cookie `maed_utm` (30 days, `SameSite=Lax`, `Secure` in prod). Include in all funnel event payloads if present.
 
-**No other product events** in v1. Landing views, public menu views, QR scans → Vercel Analytics.
+**No other product events** in v1. Landing views, public menu views, QR scans → Vercel Analytics. Account deletion is **not** a funnel event; log only to server logs/Sentry without PII.
 
 **Funnel table:** `funnel_event` (bigserial PK, event_type text, venue_id uuid nullable, user_id text nullable, metadata jsonb, created_at timestamptz). Indexes on `(event_type, created_at)`, `(venue_id, created_at)`, `(user_id, created_at)`.
 
@@ -494,6 +545,37 @@ export const authCopy = {
 };
 ```
 
+### 11.7 Account deletion
+```ts
+export const deleteAccountCopy = {
+  entry: "Delete account",
+  reauth: {
+    passwordTitle: "Confirm your password",
+    passwordLabel: "Current password",
+    googleTitle: "Confirm with Google",
+    googleBody: "Continue with Google to confirm it's you.",
+    error: "We couldn't confirm it's you. Try again.",
+  },
+  confirm: {
+    title: "Delete your account?",
+    body: "This permanently deletes your venue, menu, categories, dishes, photos, and public link. Your printed QR codes will stop working. This can't be undone.",
+    liveWarning: "Your menu is live right now. Deleting your account takes it offline immediately.",
+    unpublishInstead: "Only want to take your menu offline? Unpublish instead.",
+    typeInstruction: "Type DELETE to confirm.",
+    cta: "Delete account",
+    cancel: "Cancel",
+    loading: "Deleting…",
+    error: "Couldn't delete your account. Nothing was removed. Try again.",
+  },
+  deletedPage: {
+    title: "Your account has been deleted.",
+    body: "Your venue, menu, photos, and public link are gone. Printed QR codes for this menu no longer work.",
+    cta: "Back to maed",
+  },
+  slugRetired: "That link name is unavailable. Try another.",
+};
+```
+
 ---
 
 ## 12. Open Questions for #11 / #12 / #13
@@ -518,7 +600,9 @@ export const authCopy = {
 - [ ] Unpublish gated behind Danger zone + acknowledgement checkbox
 - [ ] Public 404/unavailable pages: HTTP 404, `noindex`, no venue name on unavailable
 - [ ] WhatsApp deep link format documented with placeholders for #12
-- [ ] Manual recovery paths documented (no self-serve delete in v1)
+- [ ] Self-serve deletion documented (re-auth, typed `DELETE`, one transaction, `/account-deleted`)
+- [ ] Deleted slugs retired so printed QR codes never resolve to a different venue (`retired_slug`)
+- [ ] Operator-manual recovery documented for passwords, locked accounts, and duplicate accounts
 - [ ] Exactly four funnel events with payloads + UTM cookie attribution
 - [ ] Copy strings extracted as single source of truth
 
