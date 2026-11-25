@@ -74,7 +74,7 @@
 **Lock after first publish:** Slug field disabled in Settings after `first_published_at` is set. Server action rejects slug change if `first_published_at IS NOT NULL`.
 
 **CTA:** "Continue" (disabled until valid).
-**Back:** Returns to `/sign-in` (destroys draft venue).
+**Back:** Returns to `/` (landing); no venue row exists yet, so there is no draft to destroy.
 **Skip:** Not allowed on step 1.
 
 ### 1.3 Onboarding Step 2 — Branding & Contact ( `/onboarding/step2` ) — Optional
@@ -100,10 +100,18 @@
 
 ### 1.5 Post-Onboarding → Dashboard Hub
 
-**Auto-route logic:**
+**Auto-route logic (only step 1 is a gate):**
 - No venue → `/onboarding/step1`
-- Venue exists, onboarding incomplete → resume at last step
-- Onboarding complete → `/dashboard`
+- Venue exists → `/dashboard`, even if steps 2–3 were skipped or abandoned
+- There is no `onboarding_completed` column. Steps 2–3 are optional and become dashboard checklist items; a returning owner is never forced back into the wizard.
+
+**Resume / skip / back behavior:**
+
+| Point | Back | Skip | Resume after leaving |
+|-------|------|------|----------------------|
+| Step 1 (venue + slug) | Returns to `/` (landing); no venue row exists yet, so nothing is lost | Not offered — venue name + slug are required | No venue → next sign-in starts step 1 again |
+| Step 2 (branding/contact) | Returns to step 1 with saved values loaded | "Skip for now" discards local-only field/file selections and goes to step 3. Uploads only start on Continue, so no orphan blobs | Venue exists → dashboard; edit branding later via Settings → Venue details |
+| Step 3 (first category/item) | Returns to step 2 with saved values loaded | "Skip for now" discards the entered category/item and goes to dashboard; if the form has content, show "Discard this dish?" confirm | Venue exists → dashboard; add dishes later via Menu → Add dish |
 
 **Dashboard Hub ( `/dashboard` — Home tab ):**
 - **Published:** "Live · N items" badge, public link with copy button, "View menu" + "QR code" buttons, checklist (all 3 done), menu summary card → Menu tab.
