@@ -221,6 +221,8 @@ BLOB_READ_WRITE_TOKEN=…
 
 `NEXT_PUBLIC_*` values are inlined at build time. Change them only by redeploying.
 
+**If your Vercel project currently uses `DATABASE_URL_POOLED`:** Vercel scopes env vars per environment, so the same names can hold different values in Production and Preview. Reconcile each environment separately: move the pooled value into `DATABASE_URL`, delete `DATABASE_URL_POOLED`, and leave `DATABASE_URL_UNPOOLED` out of Vercel. Confirm Preview points at the Neon `preview` branch, not `production`. Redeploy after changing env vars.
+
 **Scope carefully:** set `BETTER_AUTH_URL` and `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` for **Production only** (plus Development locally). If Vercel applies them to Preview, preview auth will point at the production origin and Google will be enabled against an unregistered redirect URI.
 
 ### 3.2 Auth URL on preview
