@@ -1,17 +1,17 @@
 # Pilot launch runbook
 
-**Status:** proposed — awaiting approval on [#14](https://github.com/segni-gutema/maed/issues/14).
+**Status:** approved on [#14](https://github.com/segni-gutema/maed/issues/14) — 26 November 2026.
 **Operator:** Segni Gutema (individual).
-**Launch:** Tuesday 1 December 2026 (soft target; readiness gate 26 November).
-**Pilot:** 1–31 December 2026.
+**Launch:** Monday 7 December 2026 (soft target; build-readiness gate 1 December).
+**Pilot:** 7 December 2026 – 3 January 2027.
 **Public URL:** <https://maedmenu.vercel.app> (fallback `maedapp.vercel.app`).
 **Scope contract:** [#2](https://github.com/segni-gutema/maed/issues/2).
 
-This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it through the pilot month, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
+This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it through the pilot, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
 
-> **Schedule amendment (26 November 2026):** this runbook moves the launch from 11 January 2027 to 1 December 2026 and the pilot to 1–31 December 2026. The four acceptance criteria and the rest of the V1 scope contract (#2) are unchanged. The approved marketing/legal copy (#11) still carries the old dates; update it before launch. Record the amendment on #2 when this runbook is approved.
+> **Schedule amendment (26 November 2026):** this runbook moves the launch from 11 January 2027 to 7 December 2026 and the pilot to 7 December 2026 – 3 January 2027. The build completes on 1 December; the pre-launch sequence starts the next day. The four acceptance criteria and the rest of the V1 scope contract (#2) are unchanged. The approved marketing/legal copy (#11) still carries the old dates; update it before launch. The amendment is recorded on #2.
 >
-> **Launch posture:** 1 December is a soft target. The 26 November readiness gate decides whether the sequence starts. If the gate is missed, move the launch to the next viable date; keep the same sequence and do not compress the venue, print, or device-test steps.
+> **Launch posture:** 7 December is a soft target. The 1 December build-readiness gate decides whether the sequence starts. If the gate is missed, move the launch to the next viable date; keep the same sequence and do not compress the venue, print, or device-test steps.
 
 ---
 
@@ -96,7 +96,7 @@ Add `vercel.json`:
 - [ ] `@vercel/analytics` and `<Analytics />` in the root layout.
 - [ ] Four funnel-event writes, with no email in `signup_complete`.
 - [ ] `scripts/seed-demo.ts` and `public/demo/` assets.
-- [ ] Update the approved marketing/legal copy dates to 1–31 December 2026.
+- [ ] Update the approved marketing/legal copy dates to 7 December 2026 – 3 January 2027.
 - [ ] `/api/health` remains available but is not connected to uptime monitoring.
 
 ### 2.2 Neon
@@ -104,7 +104,7 @@ Add `vercel.json`:
 - Project: `restless-sea-29405268`, region `aws-eu-central-1` (Frankfurt), database `neondb`.
 - Branches: `production` (default) and `preview` (child of `production`).
 - Compute: fixed `0.25 CU` or autoscaling `0.25–0.5 CU`; scale-to-zero stays on.
-- Take one manual snapshot before launch, named `pre-launch-2026-11-27`. The Free plan allows one manual snapshot.
+- Take one manual snapshot before launch, named `pre-launch-2026-12-02`. The Free plan allows one manual snapshot.
 - Create `preview` after the initial production migration but before seeding production data, using **schema only** so real data is not copied. If schema-only branching is unavailable, create it before the production seed instead.
 
 Connection strings:
@@ -540,7 +540,7 @@ This is safe only when no destructive migration has run since the previous deplo
 
 - A failed migration rolls back automatically; fix the SQL and re-run.
 - For deleted or corrupted rows, use Neon **Instant restore** within the 6-hour window. Use Time Travel Assist to confirm the target first. The restore overwrites the `production` branch and creates a backup branch automatically.
-- If the damage is older than 6 hours, restore the `pre-launch-2026-11-27` snapshot. Data after that point is lost.
+- If the damage is older than 6 hours, restore the `pre-launch-2026-12-02` snapshot. Data after that point is lost.
 - There are no down migrations. Recovery is restore or forward-fix.
 
 ### 8.3 Incident levels
@@ -567,25 +567,25 @@ This drill satisfies the “one verified database restore” acceptance criterio
 
 ## 9. Pre-launch schedule
 
-### Thursday 26 November — build readiness
+### Tuesday 1 December — build readiness
 
 - [ ] Merge the build prerequisites.
 - [ ] Generate the initial migration and apply it locally.
 - [ ] Run the local end-to-end flow: signup → venue → publish → QR.
 - [ ] Freeze schema changes after this point unless a P1 fix requires one.
 
-**Readiness gate:** the app must be feature-complete and deployable by the end of Thursday 26 November for the Friday dry run to proceed. If it is not, move the launch; do not print QR codes against an unfinished build.
+**Readiness gate:** the app must be feature-complete and deployable by the end of Tuesday 1 December for the Wednesday dry run to proceed. If it is not, move the launch; do not print QR codes against an unfinished build.
 
-### Friday 27 November — production dry run
+### Wednesday 2 December — production dry run
 
 - [ ] Apply the initial migration to Neon `production`.
 - [ ] Deploy the first production build from `main`.
 - [ ] Seed `/m/demo`.
 - [ ] Run the full smoke test.
-- [ ] Take the `pre-launch-2026-11-27` snapshot.
+- [ ] Take the `pre-launch-2026-12-02` snapshot.
 - [ ] Run the restore drill and record it in §8.4.
 
-### Saturday 28 – Sunday 29 November — real venue and print
+### Thursday 3 – Friday 4 December — real venue and print
 
 - [ ] Create the real pilot venue through Google sign-up.
 - [ ] Complete onboarding and enter the full menu, prices, tags, and photos.
@@ -595,9 +595,7 @@ This drill satisfies the “one verified database restore” acceptance criterio
 - [ ] Test sign-up → publish → QR end to end on a real phone.
 - [ ] Confirm the 4G performance target.
 
-There is no separate buffer day. The 26–27 November readiness gate is the buffer; if it slips, move the launch.
-
-### Monday 30 November — final checks
+### Saturday 5 December — final checks
 
 - [ ] `maedmenu.vercel.app` resolves and the certificate is valid.
 - [ ] UptimeRobot monitors are active and email alerts are confirmed.
@@ -606,12 +604,16 @@ There is no separate buffer day. The 26–27 November readiness gate is the buff
 - [ ] Neon compute is inside the allowance; Blob usage is inside the allowance.
 - [ ] The `pre-launch` snapshot exists.
 - [ ] The rollback steps have been read once, end to end.
-- [ ] QR cards are on the tables.
+- [ ] QR cards are printed and ready for the tables.
 - [ ] The pilot owner knows the support WhatsApp number and the launch plan.
+
+### Sunday 6 December — buffer
+
+Use this day for print reprints, content corrections, or a second device pass. Do not introduce new code.
 
 ---
 
-## 10. Launch day — Tuesday 1 December
+## 10. Launch day — Monday 7 December
 
 ### Morning
 
@@ -678,7 +680,7 @@ Roll back first, diagnose second. A rollback is not a failure; a prolonged outag
 
 ### Weekly — Mondays 09:00 EAT
 
-Dates: **7 December**, **14 December**, **21 December**, **28 December**.
+Dates: **14 December**, **21 December**, **28 December**, **4 January**.
 
 1. Pull the pilot scorecard numbers (§13).
 2. Review feedback themes and the manual owner log.
@@ -692,7 +694,7 @@ Dates: **7 December**, **14 December**, **21 December**, **28 December**.
 
 If the first week brings **more than 10 external signups** or **more than 20 support messages**, pause promotion and review support capacity before continuing. Options are invite-only onboarding, a slower marketing push, or a temporary response-time notice. This addresses the map's open question about supporting external signups.
 
-### Thursday 31 December — go/no-go review
+### Monday 4 January 2027 — go/no-go review
 
 Produce a short written pilot report:
 
@@ -712,10 +714,10 @@ Legal review of the approved copy remains recommended but is non-blocking, per #
 
 | Criterion | Target | Source |
 |---|---|---|
-| Marketing reach | 50+ landing visits from 2+ channels | Vercel Analytics, production, 1–31 Dec |
-| External signups | 3+ external signups that complete venue creation | `funnel_event`, 1–31 Dec |
+| Marketing reach | 50+ landing visits from 2+ channels | Vercel Analytics, production, 7 Dec – 3 Jan |
+| External signups | 3+ external signups that complete venue creation | `funnel_event`, 7 Dec – 3 Jan |
 | Owner management | 5+ unaided changes over two weeks; add item < 2 min; price change < 30 s; no lost edits | Manual owner log |
-| Diner experience | 50+ QR scans in the first two weeks (1–14 Dec); < 2.5 s on 4G; no horizontal scroll; no “what do I do?” feedback | Vercel Analytics + manual test + feedback log |
+| Diner experience | 50+ QR scans in the first two weeks (7–20 Dec); < 2.5 s on 4G; no horizontal scroll; no “what do I do?” feedback | Vercel Analytics + manual test + feedback log |
 | Operations | No unresolved P1; Sentry quiet for real errors; one verified restore; end-to-end on a real phone | Sentry, UptimeRobot, §8.4, launch checklist |
 
 ### 13.1 Funnel queries
@@ -728,8 +730,8 @@ select
   count(*) as events,
   count(distinct user_id) as users
 from funnel_event
-where created_at >= '2026-12-01'
-  and created_at <  '2027-01-01'
+where created_at >= '2026-12-07'
+  and created_at <  '2027-01-04'
 group by event_type
 order by event_type;
 ```
@@ -743,8 +745,8 @@ select
   count(*) as events,
   count(distinct user_id) as users
 from funnel_event
-where created_at >= '2026-12-01'
-  and created_at <  '2027-01-01'
+where created_at >= '2026-12-07'
+  and created_at <  '2027-01-04'
 group by event_type, source
 order by event_type, events desc;
 ```
@@ -760,8 +762,8 @@ with milestones as (
     max(case when event_type = 'first_publish'   then created_at end) as first_publish,
     max(case when event_type = 'qr_download'     then created_at end) as qr_download
   from funnel_event
-  where created_at >= '2026-12-01'
-    and created_at <  '2027-01-01'
+  where created_at >= '2026-12-07'
+    and created_at <  '2027-01-04'
     and user_id is not null
   group by user_id
 )
@@ -779,7 +781,7 @@ QR scans and landing visits come from Vercel Analytics, not Postgres:
 - QR scans: production page views of `/m/*`, excluding `/m/demo`.
 - Channels: referrers plus `utm_source` in the landing URL.
 
-Create the operator's test accounts **before 1 December**. Accounts created during the pilot count as external unless they are explicitly identified and excluded in the report.
+Create the operator's test accounts **before 7 December**. Accounts created during the pilot count as external unless they are explicitly identified and excluded in the report.
 
 ### 13.2 Manual owner log
 
@@ -810,7 +812,7 @@ Keep this in the operator's notes, not in the public repo:
 | Drizzle 1.0 release candidate | Pin exact versions; review migration SQL before applying |
 | No staging environment | Preview branch is the substitute; never point it at production |
 | Week-1 support overload | Pause promotion at >10 signups or >20 messages |
-| Real-device coverage | 28–29 November iOS/Android pass, repeated on launch day |
+| Real-device coverage | 3–4 December iOS/Android pass, repeated on launch day |
 
 ---
 
@@ -878,7 +880,7 @@ Descriptions are in #12 and should be copied from there during seeding.
 | Demo | Selam Kitchen, 14 items, 2–4 free-licensed photos in `public/demo/`, rest placeholders, no funnel events |
 | Uptime | `/` and `/m/demo` every 5 minutes; `/api/health` manual only |
 | Rollback | Vercel Instant Rollback; Neon PITR/snapshot; no down migrations; P1 immediately + WhatsApp |
-| Timeline | Dry run 27 Nov; venue/print 28–29 Nov; final checks 30 Nov; launch 1 Dec; Monday reviews 7/14/21/28 Dec; 31 Dec go/no-go |
+| Timeline | Build 1 Dec; dry run 2 Dec; venue/print 3–4 Dec; final checks 5 Dec; buffer 6 Dec; launch 7 Dec; Monday reviews 14/21/28 Dec and 4 Jan; 4 Jan go/no-go |
 
 **Corrections recorded**
 
