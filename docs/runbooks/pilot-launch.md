@@ -2,12 +2,14 @@
 
 **Status:** proposed — awaiting approval on [#14](https://github.com/segni-gutema/maed/issues/14).
 **Operator:** Segni Gutema (individual).
-**Launch:** Monday 11 January 2027.
-**Pilot:** 11 January – 7 February 2027.
+**Launch:** Tuesday 1 December 2026.
+**Pilot:** 1–31 December 2026.
 **Public URL:** <https://maedmenu.vercel.app> (fallback `maedapp.vercel.app`).
 **Scope contract:** [#2](https://github.com/segni-gutema/maed/issues/2).
 
-This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it for four weeks, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
+This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it through the pilot month, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
+
+> **Schedule amendment (26 November 2026):** this runbook moves the launch from 11 January 2027 to 1 December 2026 and the pilot to 1–31 December 2026. The four acceptance criteria and the rest of the V1 scope contract (#2) are unchanged. The approved marketing/legal copy (#11) still carries the old dates; update it before launch. Record the amendment on #2 when this runbook is approved.
 
 ---
 
@@ -85,13 +87,14 @@ Add `vercel.json`:
 
 - [ ] `package.json`: add the Node engine pin and the `db:generate`, `db:check`, `db:migrate`, `db:seed:demo` scripts.
 - [ ] `app/db/index.ts`: read the pooled `DATABASE_URL` only (drop `DATABASE_URL_POOLED`).
-- [ ] `app/lib/auth.ts`: set `baseURL`, `secret`, `rateLimit`, and the preview fallback described in §3.2.
+- [ ] `app/lib/auth.ts`: set `baseURL` and `rateLimit`; `secret` comes from `BETTER_AUTH_SECRET`, and the preview fallback is described in §3.2.
 - [ ] `proxy.ts`: use cookie-only `getSessionCookie` from `better-auth/cookies`; do not query the database on every request.
 - [ ] `drizzle/`: commit the generated initial migration and its snapshot.
 - [ ] Sentry configuration files and `withSentryConfig` in `next.config.ts`.
 - [ ] `@vercel/analytics` and `<Analytics />` in the root layout.
 - [ ] Four funnel-event writes, with no email in `signup_complete`.
 - [ ] `scripts/seed-demo.ts` and `public/demo/` assets.
+- [ ] Update the approved marketing/legal copy dates to 1–31 December 2026.
 - [ ] `/api/health` remains available but is not connected to uptime monitoring.
 
 ### 2.2 Neon
@@ -99,13 +102,45 @@ Add `vercel.json`:
 - Project: `restless-sea-29405268`, region `aws-eu-central-1` (Frankfurt), database `neondb`.
 - Branches: `production` (default) and `preview` (child of `production`).
 - Compute: fixed `0.25 CU` or autoscaling `0.25–0.5 CU`; scale-to-zero stays on.
-- Take one manual snapshot before launch, named `pre-launch-2027-01-04`. The Free plan allows one manual snapshot.
+- Take one manual snapshot before launch, named `pre-launch-2026-11-27`. The Free plan allows one manual snapshot.
 - Create `preview` after the initial production migration but before seeding production data, using **schema only** so real data is not copied. If schema-only branching is unavailable, create it before the production seed instead.
 
 Connection strings:
 
 - `DATABASE_URL` — pooled host (`-pooler`), used by the app.
 - `DATABASE_URL_UNPOOLED` — direct host, used only for migrations, seeds, and `pg_dump`.
+
+**Current local `.env` vs the standard names**
+
+Neon gives two strings for the same database. The host is the source of truth:
+
+- Host contains `-pooler` → pooled connection, for the app.
+- Host has no `-pooler` → direct connection, for migrations, seeds, and `pg_dump`.
+
+The current local `.env` uses:
+
+| Current name | Host | What it is |
+|---|---|---|
+| `DATABASE_URL` | `ep-xxxx…` | direct |
+| `DATABASE_URL_POOLED` | `ep-xxxx-pooler…` | pooled |
+
+The runbook standard is:
+
+| Standard name | Host | Used by |
+|---|---|---|
+| `DATABASE_URL` | `-pooler` | app |
+| `DATABASE_URL_UNPOOLED` | no `-pooler` | `drizzle-kit`, seeds, `pg_dump` |
+
+Rename locally:
+
+```dotenv
+DATABASE_URL=postgresql://…-pooler…
+DATABASE_URL_UNPOOLED=postgresql://…
+```
+
+Remove `DATABASE_URL_POOLED`, and change `app/db/index.ts` to read `DATABASE_URL` only. `drizzle.config.ts` already prefers `DATABASE_URL_UNPOOLED`, so it will use the direct string. For local Postgres, both variables can hold the same value.
+
+Why standardize: the old names let the app silently fall back to the direct string when `DATABASE_URL_POOLED` is missing, and they do not match Neon's Vercel integration or the migration command. The standard names make the target explicit.
 
 Keep production and preview connection strings in the password manager. Local `.env` contains only the local database. Pass production credentials inline for the one command that needs them; do not store them in `.env`.
 
@@ -160,7 +195,7 @@ GOOGLE_CLIENT_SECRET=…
 BLOB_READ_WRITE_TOKEN=…
 ```
 
-`drizzle.config.ts` loads `.env` through `dotenv/config`; the app relies on Next.js environment loading. Keep the local values in `.env` until the `dotenv/config` import is removed from `app/db/index.ts`, then `.env.local` is also fine.
+`drizzle.config.ts` loads `.env` through `dotenv/config`; the app relies on Next.js environment loading. Keep the local values in `.env` so the Drizzle CLI can read them. If you move them to `.env.local`, run the CLI with `dotenv -e .env.local` or export the variables in the shell first.
 
 ---
 
@@ -501,7 +536,7 @@ This is safe only when no destructive migration has run since the previous deplo
 
 - A failed migration rolls back automatically; fix the SQL and re-run.
 - For deleted or corrupted rows, use Neon **Instant restore** within the 6-hour window. Use Time Travel Assist to confirm the target first. The restore overwrites the `production` branch and creates a backup branch automatically.
-- If the damage is older than 6 hours, restore the `pre-launch-2027-01-04` snapshot. Data after that point is lost.
+- If the damage is older than 6 hours, restore the `pre-launch-2026-11-27` snapshot. Data after that point is lost.
 - There are no down migrations. Recovery is restore or forward-fix.
 
 ### 8.3 Incident levels
@@ -516,7 +551,7 @@ No public status page. The pilot owner is contacted directly on WhatsApp; Telegr
 
 ### 8.4 Restore drill
 
-Before launch, restore the production branch to a point in time on a scratch branch, verify the row counts, and record the result here:
+Before launch, create a scratch branch from `production`, restore that scratch branch to a point in time, verify the row counts, then delete the scratch branch. Do not restore the live `production` branch during the drill. Record the result here:
 
 | Date | Restore point | Verification query | Rows matched? | Duration | Notes |
 |---|---|---|---|---|---|
@@ -528,16 +563,25 @@ This drill satisfies the “one verified database restore” acceptance criterio
 
 ## 9. Pre-launch schedule
 
-### Monday 4 January — production dry run
+### Thursday 26 November — build readiness
+
+- [ ] Merge the build prerequisites.
+- [ ] Generate the initial migration and apply it locally.
+- [ ] Run the local end-to-end flow: signup → venue → publish → QR.
+- [ ] Freeze schema changes after this point unless a P1 fix requires one.
+
+**Readiness gate:** the app must be feature-complete and deployable by the end of Thursday 26 November for the Friday dry run to proceed. If it is not, move the launch; do not print QR codes against an unfinished build.
+
+### Friday 27 November — production dry run
 
 - [ ] Apply the initial migration to Neon `production`.
 - [ ] Deploy the first production build from `main`.
 - [ ] Seed `/m/demo`.
 - [ ] Run the full smoke test.
-- [ ] Take the `pre-launch-2027-01-04` snapshot.
+- [ ] Take the `pre-launch-2026-11-27` snapshot.
 - [ ] Run the restore drill and record it in §8.4.
 
-### Tuesday 5 – Friday 8 January — real venue and print
+### Saturday 28 – Sunday 29 November — real venue and print
 
 - [ ] Create the real pilot venue through Google sign-up.
 - [ ] Complete onboarding and enter the full menu, prices, tags, and photos.
@@ -547,11 +591,9 @@ This drill satisfies the “one verified database restore” acceptance criterio
 - [ ] Test sign-up → publish → QR end to end on a real phone.
 - [ ] Confirm the 4G performance target.
 
-### Saturday 9 January — buffer
+There is no separate buffer day. The 26–27 November readiness gate is the buffer; if it slips, move the launch.
 
-Use this day for print reprints, content corrections, or a second device pass. Do not introduce new code.
-
-### Sunday 10 January — final checks
+### Monday 30 November — final checks
 
 - [ ] `maedmenu.vercel.app` resolves and the certificate is valid.
 - [ ] UptimeRobot monitors are active and email alerts are confirmed.
@@ -565,7 +607,7 @@ Use this day for print reprints, content corrections, or a second device pass. D
 
 ---
 
-## 10. Launch day — Monday 11 January
+## 10. Launch day — Tuesday 1 December
 
 ### Morning
 
@@ -632,7 +674,7 @@ Roll back first, diagnose second. A rollback is not a failure; a prolonged outag
 
 ### Weekly — Mondays 09:00 EAT
 
-Dates: **18 January**, **25 January**, **1 February**.
+Dates: **7 December**, **14 December**, **21 December**, **28 December**.
 
 1. Pull the pilot scorecard numbers (§13).
 2. Review feedback themes and the manual owner log.
@@ -646,7 +688,7 @@ Dates: **18 January**, **25 January**, **1 February**.
 
 If the first week brings **more than 10 external signups** or **more than 20 support messages**, pause promotion and review support capacity before continuing. Options are invite-only onboarding, a slower marketing push, or a temporary response-time notice. This addresses the map's open question about supporting external signups.
 
-### Sunday 7 February — go/no-go review
+### Thursday 31 December — go/no-go review
 
 Produce a short written pilot report:
 
@@ -666,10 +708,10 @@ Legal review of the approved copy remains recommended but is non-blocking, per #
 
 | Criterion | Target | Source |
 |---|---|---|
-| Marketing reach | 50+ landing visits from 2+ channels | Vercel Analytics, production, 11 Jan – 7 Feb |
-| External signups | 3+ external signups that complete venue creation | `funnel_event`, 11 Jan – 7 Feb |
+| Marketing reach | 50+ landing visits from 2+ channels | Vercel Analytics, production, 1–31 Dec |
+| External signups | 3+ external signups that complete venue creation | `funnel_event`, 1–31 Dec |
 | Owner management | 5+ unaided changes over two weeks; add item < 2 min; price change < 30 s; no lost edits | Manual owner log |
-| Diner experience | 50+ QR scans in the first two weeks (11–24 Jan); < 2.5 s on 4G; no horizontal scroll; no “what do I do?” feedback | Vercel Analytics + manual test + feedback log |
+| Diner experience | 50+ QR scans in the first two weeks (1–14 Dec); < 2.5 s on 4G; no horizontal scroll; no “what do I do?” feedback | Vercel Analytics + manual test + feedback log |
 | Operations | No unresolved P1; Sentry quiet for real errors; one verified restore; end-to-end on a real phone | Sentry, UptimeRobot, §8.4, launch checklist |
 
 ### 13.1 Funnel queries
@@ -682,8 +724,8 @@ select
   count(*) as events,
   count(distinct user_id) as users
 from funnel_event
-where created_at >= '2027-01-11'
-  and created_at <  '2027-02-08'
+where created_at >= '2026-12-01'
+  and created_at <  '2027-01-01'
 group by event_type
 order by event_type;
 ```
@@ -697,8 +739,8 @@ select
   count(*) as events,
   count(distinct user_id) as users
 from funnel_event
-where created_at >= '2027-01-11'
-  and created_at <  '2027-02-08'
+where created_at >= '2026-12-01'
+  and created_at <  '2027-01-01'
 group by event_type, source
 order by event_type, events desc;
 ```
@@ -714,8 +756,8 @@ with milestones as (
     max(case when event_type = 'first_publish'   then created_at end) as first_publish,
     max(case when event_type = 'qr_download'     then created_at end) as qr_download
   from funnel_event
-  where created_at >= '2027-01-11'
-    and created_at <  '2027-02-08'
+  where created_at >= '2026-12-01'
+    and created_at <  '2027-01-01'
     and user_id is not null
   group by user_id
 )
@@ -733,7 +775,7 @@ QR scans and landing visits come from Vercel Analytics, not Postgres:
 - QR scans: production page views of `/m/*`, excluding `/m/demo`.
 - Channels: referrers plus `utm_source` in the landing URL.
 
-Create the operator's test accounts **before 11 January**. Accounts created during the pilot count as external unless they are explicitly identified and excluded in the report.
+Create the operator's test accounts **before 1 December**. Accounts created during the pilot count as external unless they are explicitly identified and excluded in the report.
 
 ### 13.2 Manual owner log
 
@@ -764,7 +806,7 @@ Keep this in the operator's notes, not in the public repo:
 | Drizzle 1.0 release candidate | Pin exact versions; review migration SQL before applying |
 | No staging environment | Preview branch is the substitute; never point it at production |
 | Week-1 support overload | Pause promotion at >10 signups or >20 messages |
-| Real-device coverage | 5–8 January iOS/Android pass, repeated on launch day |
+| Real-device coverage | 28–29 November iOS/Android pass, repeated on launch day |
 
 ---
 
@@ -832,7 +874,7 @@ Descriptions are in #12 and should be copied from there during seeding.
 | Demo | Selam Kitchen, 14 items, 2–4 free-licensed photos in `public/demo/`, rest placeholders, no funnel events |
 | Uptime | `/` and `/m/demo` every 5 minutes; `/api/health` manual only |
 | Rollback | Vercel Instant Rollback; Neon PITR/snapshot; no down migrations; P1 immediately + WhatsApp |
-| Timeline | Dry run 4 Jan; venue/print 5–8 Jan; final checks 10 Jan; launch 11 Jan; Monday reviews; 7 Feb go/no-go |
+| Timeline | Dry run 27 Nov; venue/print 28–29 Nov; final checks 30 Nov; launch 1 Dec; Monday reviews 7/14/21/28 Dec; 31 Dec go/no-go |
 
 **Corrections recorded**
 
