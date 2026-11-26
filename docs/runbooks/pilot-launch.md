@@ -9,7 +9,7 @@
 
 This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it through the pilot, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
 
-> **Schedule amendment (26 November 2026):** this runbook moves the launch from 11 January 2027 to 7 December 2026 and the pilot to 7 December 2026 – 3 January 2027. The build completes on 1 December; the pre-launch sequence starts the next day. The four acceptance criteria and the rest of the V1 scope contract (#2) are unchanged. The approved marketing/legal copy (#11) still carries the old dates; update it before launch. The amendment is recorded on #2.
+> **Schedule amendment (26 November 2026):** this runbook moves the launch from 11 January 2027 to 7 December 2026 and the pilot to 7 December 2026 – 3 January 2027. The build completes on 1 December; the pre-launch sequence starts the next day. The four acceptance criteria and the rest of the V1 scope contract (#2) are unchanged. The approved marketing/legal copy (#11) was updated to the same dates in commit `d8c2ef0`. The amendment is recorded on #2.
 >
 > **Launch posture:** 7 December is a soft target. The 1 December build-readiness gate decides whether the sequence starts. If the gate is missed, move the launch to the next viable date; keep the same sequence and do not compress the venue, print, or device-test steps.
 
@@ -96,7 +96,7 @@ Add `vercel.json`:
 - [ ] `@vercel/analytics` and `<Analytics />` in the root layout.
 - [ ] Four funnel-event writes, with no email in `signup_complete`.
 - [ ] `scripts/seed-demo.ts` and `public/demo/` assets.
-- [ ] Update the approved marketing/legal copy dates to 7 December 2026 – 3 January 2027.
+- [x] Update the approved marketing/legal copy dates to 7 December 2026 – 3 January 2027 (commit `d8c2ef0`).
 - [ ] `/api/health` remains available but is not connected to uptime monitoring.
 
 ### 2.2 Neon
