@@ -4,7 +4,7 @@
 **Operator:** Segni Gutema (individual).
 **Launch:** Monday 7 December 2026 (soft target; build-readiness gate 1 December).
 **Pilot:** 7 December 2026 – 3 January 2027.
-**Public URL:** <https://maedmenu.vercel.app> (fallback `maedapp.vercel.app`).
+**Public URL:** <https://maedmenu.vercel.app>. The `maedapp.vercel.app` fallback was dropped on 26 November 2026.
 **Scope contract:** [#2](https://github.com/segni-gutema/maed/issues/2).
 
 This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it through the pilot, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
@@ -70,7 +70,7 @@ Never run `drizzle-kit push` against preview or production. Never run migrations
 - Region: `fra1` (Frankfurt), same region as Neon.
 - Fluid compute: on.
 - Preview deployments: enabled for all non-`main` branches.
-- Domains: `maedmenu.vercel.app`; keep `maedapp.vercel.app` reserved as the fallback. The QR domain is permanent once printed.
+- Domains: `maedmenu.vercel.app` only. The QR domain is permanent once printed.
 
 Add `vercel.json`:
 
@@ -166,7 +166,6 @@ Google Cloud Console → Credentials → OAuth client ID → Web application. Au
 
 - `http://localhost:3002/api/auth/callback/google`
 - `https://maedmenu.vercel.app/api/auth/callback/google`
-- `https://maedapp.vercel.app/api/auth/callback/google` (fallback)
 
 Publishing status: **External**, **Testing**, with the operator and pilot testers as test users. The basic `openid`, `email`, and `profile` scopes do not require full verification. Do not add preview redirect URIs; preview has Google disabled.
 
