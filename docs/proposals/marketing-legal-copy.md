@@ -4,7 +4,8 @@
 **Status:** Approved
 **Prepared:** 25 November 2026
 **Approved:** 25 November 2026 by Segni Gutema
-**Public effective date:** 11 January 2027
+**Revised:** 26 November 2026 — pilot dates moved to 7 December 2026 – 3 January 2027 (#14)
+**Public effective date:** 7 December 2026
 **Branch:** `proposal/marketing-legal-copy`
 **Scope:** landing page `/`, FAQ, `/privacy`, `/terms`, signup checkbox, footer, and auth helper links. App UI copy remains the source of truth in #10 §11; this document covers marketing and legal only.
 
@@ -18,7 +19,7 @@ Approved by the operator on 25 November 2026. Everything else follows #2, #7, #1
 |---|----------|-------------------|
 | 1 | Hero headline | Keep the approved prototype line: **“Beautiful digital menus for Ethiopian restaurants.”** |
 | 2 | Amharic | Hero tagline **“ምናሌዎ፣ በማዕድዎ ላይ።”**, plus Amharic sublabels on the two hero CTAs. English legal pages. Amharic and English support. No bilingual toggle. |
-| 3 | After the pilot | Free through **7 February 2027**. Any paid plan gets **at least 14 days’ notice** and **no charge without agreement**. If an owner does not continue, the menu may be unpublished after the notice period. |
+| 3 | After the pilot | Free through **3 January 2027**. Any paid plan gets **at least 14 days’ notice** and **no charge without agreement**. If an owner does not continue, the menu may be unpublished after the notice period. |
 | 4 | Legal identity and law | **Segni Gutema, individual, Addis Ababa, Ethiopia.** Ethiopian law; courts of Addis Ababa. No street address published. |
 | 5 | Retention | Account/menu data while the account exists; deleted immediately on self-serve deletion. Logs and error reports: **up to 30 days**. Encrypted backups: “a short period.” Retired slugs kept permanently (link name + date only). |
 | 6 | Analytics data | **Remove `email` from the `signup_complete` funnel payload.** Product events keep account ID, venue ID, UTMs, and event metadata only. This is a small amendment to #10’s event contract. |
@@ -35,7 +36,7 @@ Approved by the operator on 25 November 2026. Everything else follows #2, #7, #1
 - American spelling to match the approved product copy (“organize”, “license”, “personalized”).
 - Brand name always lowercase: **maed**, with **ማዕድ** as the secondary wordmark.
 - “You” is the restaurant owner. “Guests” are the people who scan the menu. (Existing app strings in #10 may keep “diners”; new marketing and legal copy uses “guests”.)
-- Prices in **ETB**, never with unnecessary trailing zeros. Dates as **11 January 2027**.
+- Prices in **ETB**, never with unnecessary trailing zeros. Dates as **7 December 2026**.
 - English page. Amharic appears in the wordmark, the hero tagline, the hero CTAs, and support lines only.
 - Never promise ordering, payments, reservations, delivery, allergen verification, uptime, or data export. None exist in v1.
 
@@ -72,7 +73,7 @@ Approved by the operator on 25 November 2026. Everything else follows #2, #7, #1
 
 **Eyebrow / badge**
 
-> Free pilot · 11 January – 7 February 2027
+> Free pilot · 7 December 2026 – 3 January 2027
 
 **Headline (H1)**
 
@@ -246,7 +247,7 @@ _English meaning: “Your menu, at your table.”_
 
 **Body**
 
-> maed is free for every pilot restaurant from 11 January to 7 February 2027. Build your menu, publish it, and print your QR cards without paying anything.
+> maed is free for every pilot restaurant from 7 December 2026 to 3 January 2027. Build your menu, publish it, and print your QR cards without paying anything.
 
 **Included list**
 
@@ -297,7 +298,7 @@ _English meaning: “Your menu, at your table.”_
 
 ### What happens after the pilot?
 
-> The pilot runs from 11 January to 7 February 2027 and is free. Before it ends, we will contact every owner with what comes next. If there is a paid plan, you will get at least 14 days’ notice and decide whether to continue. If you decide not to continue, you can delete your account; if you do not, we may unpublish your menu after the notice period.
+> The pilot runs from 7 December 2026 to 3 January 2027 and is free. Before it ends, we will contact every owner with what comes next. If there is a paid plan, you will get at least 14 days’ notice and decide whether to continue. If you decide not to continue, you can delete your account; if you do not, we may unpublish your menu after the notice period.
 
 ### Can I unpublish or delete my menu?
 
@@ -395,7 +396,7 @@ _English meaning: “Your menu, at your table.”_
 
 **Copyright**
 
-> © 2027 Segni Gutema. All rights reserved.
+> © 2026 Segni Gutema. All rights reserved.
 
 ---
 
@@ -415,7 +416,7 @@ _English meaning: “Your menu, at your table.”_
 
 **Open Graph description**
 
-> A live menu your guests scan in seconds. Free during the pilot, 11 January – 7 February 2027.
+> A live menu your guests scan in seconds. Free during the pilot, 7 December 2026 – 3 January 2027.
 
 ---
 
@@ -446,7 +447,7 @@ Links to `https://wa.me/251935969017` with a short prefilled message: `Hi maed �
 # 3. Privacy Policy
 
 **Route:** `/privacy`
-**Last updated:** 11 January 2027
+**Last updated:** 7 December 2026
 **Language:** English
 
 ---
@@ -552,7 +553,7 @@ Questions, requests, or complaints: segnigutema7@gmail.com, WhatsApp +251 935 96
 # 4. Terms of Service
 
 **Route:** `/terms`
-**Last updated:** 11 January 2027
+**Last updated:** 7 December 2026
 **Language:** English
 
 ---
@@ -603,7 +604,7 @@ We may suspend or remove content that breaks these rules, and we may suspend or 
 
 ### 7. Free pilot
 
-maed is free for pilot restaurants from 11 January 2027 to 7 February 2027. The pilot is provided as-is and as-available. We may change features during the pilot. We may end the pilot or introduce a paid plan. If we do, we will give you at least 14 days’ notice by email, WhatsApp, or a dashboard notice. We will not charge you without your agreement. If you choose not to continue after the pilot, you can delete your account; if you do not, we may unpublish or delete your menu after the notice period.
+maed is free for pilot restaurants from 7 December 2026 to 3 January 2027. The pilot is provided as-is and as-available. We may change features during the pilot. We may end the pilot or introduce a paid plan. If we do, we will give you at least 14 days’ notice by email, WhatsApp, or a dashboard notice. We will not charge you without your agreement. If you choose not to continue after the pilot, you can delete your account; if you do not, we may unpublish or delete your menu after the notice period.
 
 ### 8. Availability and changes
 
@@ -655,7 +656,7 @@ We aim to reply within one working day.
 - **Funnel events:** remove `email` from the `signup_complete` payload before launch. The approved privacy policy states that product events are pseudonymous and that account identifiers are removed on deletion.
 - **Sentry:** set `sendDefaultPii: false` and scrub request bodies/query strings in `beforeSend` so the policy stays true.
 - **Retention:** configure log/error retention to 30 days where the provider allows it. If a provider retains longer, update the policy or the configuration.
-- **Dates:** update the pricing, FAQ, and legal “last updated” dates after 7 February 2027; do not leave stale pilot dates on a live site.
+- **Dates:** update the pricing, FAQ, and legal “last updated” dates after 3 January 2027; do not leave stale pilot dates on a live site.
 - **Legal review:** this is plain-language template copy, not legal advice. Approved as final copy for #11; a short review by an Ethiopian lawyer before launch remains recommended.
 - **Amharic:** the tagline and CTA sublabels are approved with this copy. The rest of the site stays English, with Amharic and English support.
 - **Product UI strings:** #10 §11 remains the single source of truth for validation, empty states, publish/unpublish, QR, feedback, auth, and deletion copy. This document does not replace it.
