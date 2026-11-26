@@ -2,7 +2,7 @@
 
 **Status:** proposed — awaiting approval on [#14](https://github.com/segni-gutema/maed/issues/14).
 **Operator:** Segni Gutema (individual).
-**Launch:** Tuesday 1 December 2026.
+**Launch:** Tuesday 1 December 2026 (soft target; readiness gate 26 November).
 **Pilot:** 1–31 December 2026.
 **Public URL:** <https://maedmenu.vercel.app> (fallback `maedapp.vercel.app`).
 **Scope contract:** [#2](https://github.com/segni-gutema/maed/issues/2).
@@ -10,6 +10,8 @@
 This is the repeatable sequence for taking `maed` from a local checkout to the live pilot, operating it through the pilot month, and closing the pilot with a go/no-go decision. It assumes the build is complete and the four funnel events, demo seed, and public menu are implemented.
 
 > **Schedule amendment (26 November 2026):** this runbook moves the launch from 11 January 2027 to 1 December 2026 and the pilot to 1–31 December 2026. The four acceptance criteria and the rest of the V1 scope contract (#2) are unchanged. The approved marketing/legal copy (#11) still carries the old dates; update it before launch. Record the amendment on #2 when this runbook is approved.
+>
+> **Launch posture:** 1 December is a soft target. The 26 November readiness gate decides whether the sequence starts. If the gate is missed, move the launch to the next viable date; keep the same sequence and do not compress the venue, print, or device-test steps.
 
 ---
 
