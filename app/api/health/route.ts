@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { list } from "@vercel/blob";
 import { pool } from "@/app/db";
+import { checkBlobStore } from "@/app/lib/blob";
 
 export async function GET() {
   const checks: Record<string, "ok" | "error"> = {
@@ -20,7 +20,7 @@ export async function GET() {
   }
 
   try {
-    await list({ limit: 1 });
+    await checkBlobStore();
     checks.blob = "ok";
   } catch (error) {
     console.error("[health] blob check failed", error);
