@@ -12,7 +12,7 @@ import {
 } from "@/app/lib/public-menu/menu";
 import { siteUrl } from "@/app/lib/public-menu/site-url";
 
-type MenuPageProps = PageProps<"/m/[slug]">;
+type MenuPageProps = PageProps<"/m-view/[slug]">;
 
 export async function generateMetadata({
   params,

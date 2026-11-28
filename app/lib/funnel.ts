@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import db from "@/app/db";
 import {
   FUNNEL_EVENT_TYPES,
@@ -7,12 +8,16 @@ import {
   type FunnelEventType,
 } from "@/app/db/schema/funnel";
 import {
+  buildFunnelMetadata,
+  type FunnelMetadataInput,
+} from "@/lib/funnel-metadata";
+import {
   parseUtmAttribution,
   type UtmAttribution,
   UTM_COOKIE_NAME,
 } from "@/lib/utm";
 
-export type FunnelEventInput = {
+export type FunnelEventInput = FunnelMetadataInput & {
   venueId?: string | null;
   userId?: string | null;
 };
@@ -34,8 +39,7 @@ export async function readUtmAttribution(): Promise<UtmAttribution | null> {
 /**
  * Records one of the four approved pilot milestones. The write is best-effort:
  * a database failure is logged and never blocks the user's action. Metadata is
- * built here from UTM values only, so callers cannot accidentally persist an
- * email address or other PII.
+ * built from approved fields only, so callers cannot persist an email address.
  */
 export async function logFunnelEvent(
   eventType: FunnelEventType,
@@ -46,18 +50,41 @@ export async function logFunnelEvent(
   }
 
   try {
-    const utm = await readUtmAttribution();
+    const utm = input.utm === undefined ? await readUtmAttribution() : input.utm;
 
     await db.insert(funnelEvent).values({
       eventType,
       venueId: input.venueId ?? null,
       userId: input.userId ?? null,
-      metadata: utm ? { utm } : null,
+      metadata: buildFunnelMetadata(eventType, {
+        method: input.method,
+        slug: input.slug,
+        utm,
+      }),
     });
 
     return true;
   } catch (error) {
     console.error("[funnel] failed to write event", { eventType }, error);
     return false;
+  }
+}
+
+/**
+ * Pilot events are written after the response, never inside the request that
+ * creates a user or a venue. If `after` is unavailable outside a request, the
+ * best-effort write still runs without blocking the caller.
+ */
+export function scheduleFunnelEvent(
+  eventType: FunnelEventType,
+  input: FunnelEventInput = {},
+): void {
+  try {
+    after(() => {
+      void logFunnelEvent(eventType, input);
+    });
+  } catch (error) {
+    console.error("[funnel] could not schedule event", { eventType }, error);
+    void logFunnelEvent(eventType, input);
   }
 }
