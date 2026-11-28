@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import db from "@/app/db";
 import { category, item, venue } from "@/app/db/schema";
 import type { ItemTagValue } from "@/app/db/schema/menu";
@@ -53,6 +54,10 @@ export type PublicMenu = {
  * needing a Server Action to invalidate the tag.
  */
 export async function getPublishedMenu(slug: string): Promise<PublicMenu | null> {
+  // The revision lookup uses the pooled pg client, whose idle timer calls
+  // Date.now(); keep it out of prerendering. MenuContent sits in Suspense.
+  await connection();
+
   const [venueLookup] = await db
     .select({ updatedAt: venue.updatedAt })
     .from(venue)
