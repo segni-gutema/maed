@@ -2,13 +2,14 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { revalidateVenue } from "@/app/lib/public-menu/actions";
 
-async function RevalidateForm({
-  searchParams,
-}: {
-  searchParams: Promise<{ venueId?: string }>;
-}) {
-  const { venueId } = await searchParams;
-  if (!venueId) notFound();
+type TestRevalidateProps = {
+  searchParams: Promise<{ venueId?: string; secret?: string }>;
+};
+
+async function RevalidateForm({ searchParams }: TestRevalidateProps) {
+  const { venueId, secret } = await searchParams;
+
+  if (!venueId || secret !== process.env.TEST_REVALIDATE_SECRET) notFound();
 
   const action = revalidateVenue.bind(null, venueId);
 
@@ -20,12 +21,8 @@ async function RevalidateForm({
 }
 
 /** Test-only surface so E2E can exercise the real Server Function. */
-export default function TestRevalidatePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ venueId?: string }>;
-}) {
-  if (process.env.E2E !== "1") notFound();
+export default function TestRevalidatePage({ searchParams }: TestRevalidateProps) {
+  if (process.env.E2E !== "1" || !process.env.TEST_REVALIDATE_SECRET) notFound();
 
   return (
     <Suspense fallback={null}>

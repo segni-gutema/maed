@@ -30,16 +30,17 @@ export async function generateMetadata({
 
   const canonical = `${origin}/m/${menu.slug}`;
   const image = menu.coverUrl ?? menu.logoUrl ?? `${origin}/default-card.svg`;
+  const description = `Browse the menu from ${menu.name} on maed. No app needed.`;
 
   return {
     metadataBase: new URL(origin),
     title: `${menu.name} | maed menu`,
-    description: `Browse the menu from ${menu.name} on maed. No app needed.`,
+    description,
     alternates: { canonical },
     robots: { index: true, follow: true },
     openGraph: {
       title: `${menu.name} | maed menu`,
-      description: `Browse the menu from ${menu.name} on maed. No app needed.`,
+      description,
       url: canonical,
       type: "website",
       images: [{ url: image, width: 1200, height: 630, alt: menu.name }],

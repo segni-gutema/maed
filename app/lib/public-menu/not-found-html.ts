@@ -1,22 +1,16 @@
 import {
-  MISSING_BODY,
-  MISSING_TITLE,
+  MENU_NOT_FOUND_COPY,
   POWERED_BY,
-  UNAVAILABLE_BODY,
-  UNAVAILABLE_TITLE,
+  type MenuNotFoundKind,
 } from "./copy";
-
-export type MenuNotFoundKind = "unavailable" | "missing";
-
-const MARK = `<svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="5" width="38" height="38" rx="12" fill="#FDEDE8"/><path d="M12 19h24M15 19v14c0 3 2 5 5 5h8c3 0 5-2 5-5V19" stroke="#B93A1D" stroke-width="3" stroke-linecap="round"/><path d="M19 11c1.5 2 3 3 5 3s3.5-1 5-3" stroke="#B93A1D" stroke-width="3" stroke-linecap="round"/></svg>`;
+import { maedMarkSvg } from "./mark";
 
 /**
  * Proxy serves these responses so a 404 status is set before streaming starts.
  * Next.js `notFound()` after a dynamic param streams a 200 in Cache Components.
  */
 export function menuNotFoundDocument(kind: MenuNotFoundKind): string {
-  const title = kind === "unavailable" ? UNAVAILABLE_TITLE : MISSING_TITLE;
-  const body = kind === "unavailable" ? UNAVAILABLE_BODY : MISSING_BODY;
+  const { title, body } = MENU_NOT_FOUND_COPY[kind];
 
   return `<!doctype html>
 <html lang="en">
@@ -40,7 +34,7 @@ a:focus-visible{outline:2px solid #b93a1d;outline-offset:2px}
 </head>
 <body>
 <main>
-<div class="mark">${MARK}<span>maed</span></div>
+<div class="mark">${maedMarkSvg()}<span>maed</span></div>
 <h1>${title}</h1>
 <p>${body}</p>
 </main>

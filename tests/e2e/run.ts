@@ -207,6 +207,7 @@ function createAppEnv(testUrl: string): NodeJS.ProcessEnv {
     GOOGLE_CLIENT_SECRET: "",
     NEXT_TELEMETRY_DISABLED: "1",
     E2E: "1",
+    TEST_REVALIDATE_SECRET: "e2e-revalidate-secret",
   };
 
   delete env.VERCEL_BLOB_API_URL;

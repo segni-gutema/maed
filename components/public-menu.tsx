@@ -2,40 +2,36 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { PublicMenu, PublicMenuCategory } from "@/app/lib/public-menu/menu";
 import {
-  MISSING_BODY,
-  MISSING_TITLE,
+  MENU_NOT_FOUND_COPY,
   POWERED_BY,
   PUBLISHED_EMPTY_BODY,
   PUBLISHED_EMPTY_TITLE,
-  UNAVAILABLE_BODY,
-  UNAVAILABLE_TITLE,
   UPDATED_LABEL,
+  type MenuNotFoundKind,
 } from "@/app/lib/public-menu/copy";
 import { formatPrice, tagLabel } from "@/app/lib/public-menu/format";
+import { MAED_MARK } from "@/app/lib/public-menu/mark";
 
 function MaedMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 48 48"
-      width="44"
-      height="44"
+      viewBox={MAED_MARK.viewBox}
+      width={MAED_MARK.size}
+      height={MAED_MARK.size}
       fill="none"
       aria-hidden="true"
       className={className}
     >
-      <rect x="5" y="5" width="38" height="38" rx="12" fill="#FDEDE8" />
-      <path
-        d="M12 19h24M15 19v14c0 3 2 5 5 5h8c3 0 5-2 5-5V19"
-        stroke="#B93A1D"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M19 11c1.5 2 3 3 5 3s3.5-1 5-3"
-        stroke="#B93A1D"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
+      <rect x="5" y="5" width="38" height="38" rx="12" fill={MAED_MARK.background} />
+      {MAED_MARK.paths.map((path) => (
+        <path
+          key={path}
+          d={path}
+          stroke={MAED_MARK.stroke}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+      ))}
     </svg>
   );
 }
@@ -53,7 +49,7 @@ function MenuHeader({ menu }: { menu: PublicMenu }) {
         {cover ? (
           <Image
             src={cover}
-            alt=""
+            alt={`${menu.name} cover`}
             fill
             priority
             sizes="(max-width: 640px) 100vw, 720px"
@@ -69,7 +65,7 @@ function MenuHeader({ menu }: { menu: PublicMenu }) {
           {logo ? (
             <Image
               src={logo}
-              alt=""
+              alt={`${menu.name} logo`}
               width={64}
               height={64}
               sizes="64px"
@@ -136,7 +132,7 @@ function CategoryChips({ categories }: { categories: PublicMenuCategory[] }) {
       aria-label="Menu categories"
       className="sticky top-0 z-20 mt-6 border-y border-[var(--maed-border)] bg-paper/95 backdrop-blur"
     >
-      <ul className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+      <ul className="flex flex-wrap gap-2 px-4 py-2">
         {categories.map((category) => (
           <li key={category.id} className="shrink-0">
             <a
@@ -163,7 +159,7 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
       {item.photoUrl && (
         <Image
           src={item.photoUrl}
-          alt=""
+          alt={item.name}
           width={96}
           height={96}
           sizes="96px"
@@ -274,13 +270,8 @@ export function PublishedEmpty({ menu }: { menu: PublicMenu }) {
   );
 }
 
-export function PublicState({
-  kind,
-}: {
-  kind: "unavailable" | "missing";
-}) {
-  const title = kind === "unavailable" ? UNAVAILABLE_TITLE : MISSING_TITLE;
-  const body = kind === "unavailable" ? UNAVAILABLE_BODY : MISSING_BODY;
+export function PublicMenuNotFound({ kind }: { kind: MenuNotFoundKind }) {
+  const { title, body } = MENU_NOT_FOUND_COPY[kind];
 
   return (
     <div className="min-h-dvh bg-paper">

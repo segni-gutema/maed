@@ -10,7 +10,7 @@
   --font-sans: var(--font-ui), var(--font-ethiopic);
   --font-ui: var(--font-ui), var(--font-ethiopic);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --font-heading: var(--font-display);
+  --font-heading: var(--font-display), var(--font-ethiopic);
   --font-display: var(--font-display);
   --font-ethiopic: var(--font-ethiopic);
 

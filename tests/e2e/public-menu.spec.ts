@@ -39,7 +39,9 @@ async function insertItem(input: {
 }
 
 async function revalidate(page: Page, venueId: string) {
-  await page.goto(`/test-revalidate?venueId=${venueId}`);
+  await page.goto(
+    `/test-revalidate?venueId=${venueId}&secret=e2e-revalidate-secret`,
+  );
   await page.getByRole("button", { name: "Revalidate" }).click();
 }
 
@@ -119,6 +121,69 @@ test("published menu renders all content and stays indexable", async ({
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test("malformed slug returns the branded 404 with noindex", async ({ page }) => {
+  const response = await page.goto("/m/Not_A_Slug");
+
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "We couldn't find that menu." }),
+  ).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+});
+
+test("throttled public menu keeps LCP under budget", async ({
+  page,
+  context,
+}) => {
+  const owner = await createOwner();
+  const slug = uniqueSlug("lcp");
+  const venue = await createVenue({
+    ownerId: owner.id,
+    slug,
+    name: "Fast Kitchen",
+    published: true,
+  });
+  const categoryId = await insertCategory(venue.id, "Mains", 0);
+  await insertItem({ categoryId, name: "Injera", priceSantim: 15_000, sortOrder: 0 });
+
+  const client = await context.newCDPSession(page);
+  await client.send("Network.enable");
+  await client.send("Network.emulateNetworkConditions", {
+    offline: false,
+    latency: 150,
+    downloadThroughput: (1.6 * 1024 * 1024) / 8,
+    uploadThroughput: (750 * 1024) / 8,
+  });
+
+  try {
+    await page.goto(`/m/${slug}`, { waitUntil: "load" });
+    const lcp = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          new PerformanceObserver((list) => {
+            resolve(list.getEntries().at(-1)?.startTime ?? 0);
+          }).observe({
+            type: "largest-contentful-paint",
+            buffered: true,
+          } as PerformanceObserverInit);
+          setTimeout(() => resolve(0), 1_000);
+        }),
+    );
+
+    expect(lcp).toBeLessThan(2_500);
+  } finally {
+    await client.send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+  }
 });
 
 test("published venue with no items shows the approved empty state", async ({

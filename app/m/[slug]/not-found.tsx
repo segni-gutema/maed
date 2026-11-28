@@ -1,5 +1,5 @@
-import { PublicState } from "@/components/public-menu";
+import { PublicMenuNotFound } from "@/components/public-menu";
 
 export default function MenuNotFound() {
-  return <PublicState kind="missing" />;
+  return <PublicMenuNotFound kind="unknown" />;
 }
