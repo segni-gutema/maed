@@ -12,7 +12,7 @@ if (!migrationUrl) {
 
 export default defineConfig({
   out: "./drizzle",
-  schema: "./app/db/schema/**/*.ts",
+  schema: "./app/db/schema/index.ts",
   dialect: "postgresql",
   dbCredentials: {
     url: migrationUrl,

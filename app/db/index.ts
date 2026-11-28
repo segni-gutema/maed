@@ -2,6 +2,7 @@ import "dotenv/config";
 import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import * as schema from "./schema";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -28,7 +29,12 @@ if (process.env.NODE_ENV !== "production") {
 // No-op outside Vercel.
 attachDatabasePool(pool);
 
-const db = drizzle({ client: pool });
+const db = drizzle({ client: pool, relations: schema.relations });
 
 export { pool };
+export { touchVenue } from "./touch-venue";
+export type Database = typeof db;
+export type DbTransaction = Parameters<
+  Parameters<Database["transaction"]>[0]
+>[0];
 export default db;
