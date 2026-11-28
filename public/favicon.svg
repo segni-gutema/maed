@@ -1,0 +1,8 @@
+<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- maed mark — table arch (Direction A) -->
+  <rect x="4" y="8" width="24" height="2" rx="1" fill="#d94826"/>
+  <rect x="6" y="10" width="2" height="18" rx="1" fill="#d94826"/>
+  <rect x="24" y="10" width="2" height="18" rx="1" fill="#d94826"/>
+  <path d="M8 8 C8 4 24 4 24 8" stroke="#d94826" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="16" cy="22" r="1.5" fill="#d94826" opacity="0.5"/>
+</svg>

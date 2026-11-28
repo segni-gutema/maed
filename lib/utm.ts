@@ -1,6 +1,12 @@
 const UTM_PARAMS = ["source", "medium", "campaign", "content", "term"] as const;
 const MAX_UTM_VALUE_LENGTH = 200;
 
+/**
+ * Name of the first-party cookie that stores UTM campaign attribution for 30
+ * days. Shared by the UTM capture writer and the server-side funnel reader.
+ */
+export const UTM_COOKIE_NAME = "maed_utm";
+
 export type UtmAttribution = Partial<
   Record<(typeof UTM_PARAMS)[number], string>
 >;
@@ -60,4 +66,24 @@ export function parseUtmAttribution(
   }
 
   return Object.keys(utm).length > 0 ? utm : null;
+}
+
+/**
+ * Reads the five approved UTM parameters from a URL search string
+ * (e.g. `?utm_source=...&utm_medium=...`). Returns null when none are present.
+ */
+export function readUtmFromLocation(search: string): UtmAttribution | null {
+  const params = new URLSearchParams(search);
+  const utm: UtmAttribution = {};
+  let has = false;
+
+  for (const key of UTM_PARAMS) {
+    const value = params.get(`utm_${key}`);
+    if (value) {
+      utm[key] = value.trim().slice(0, MAX_UTM_VALUE_LENGTH);
+      has = true;
+    }
+  }
+
+  return has ? utm : null;
 }
