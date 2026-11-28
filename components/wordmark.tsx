@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 interface WordmarkProps {
@@ -14,24 +15,30 @@ interface WordmarkProps {
  * as the secondary mark. Approved brand foundation (#22).
  */
 export function Wordmark({ link = true, className }: WordmarkProps) {
-  const WordmarkElement = link ? "a" : "span";
+  const content = (
+    <>
+      <span className="wordmark-main block">maed</span>
+      <span className="wordmark-sub block ml-[2px]">ማዕድ</span>
+    </>
+  );
+
+  const classNames = cn(
+    "wordmark inline-flex flex-col items-start gap-[2px] leading-none text-decoration-none",
+    link ? "hover:underline" : "",
+    className,
+  );
+
+  if (link) {
+    return (
+      <Link href="/" className={classNames} aria-label="maed">
+        {content}
+      </Link>
+    );
+  }
 
   return (
-    <WordmarkElement
-      className={cn(
-        "wordmark inline-flex flex-col items-start gap-[2px] leading-none text-decoration-none",
-        link ? "hover:underline" : "",
-        className,
-      )}
-      {...(link ? { href: "/" } : {})}
-      aria-label="maed"
-    >
-      <span className="wordmark-main block">
-        maed
-      </span>
-      <span className="wordmark-sub block ml-[2px]">
-        ማዕድ
-      </span>
-    </WordmarkElement>
+    <span className={classNames} aria-label="maed">
+      {content}
+    </span>
   );
 }

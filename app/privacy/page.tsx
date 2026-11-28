@@ -46,12 +46,12 @@ export default function Privacy() {
           <p>
             <strong>Venue and menu content.</strong> We store what you enter:
             restaurant name, public link name (slug), logo, cover image,
-            address, phone, Instagram handle, categories, dish names,
-            descriptions, prices, tags, availability, and dish photos. If you
+            address, phone, Instagram handle, categories, item names,
+            descriptions, prices, tags, availability, and item photos. If you
             publish your menu, this content is public.
           </p>
           <p>
-            <strong>Images.</strong> Logos, cover images, and dish photos are
+            <strong>Images.</strong> Logos, cover images, and item photos are
             stored by Vercel Blob and served from public URLs.
           </p>
           <p>
@@ -161,7 +161,7 @@ export default function Privacy() {
             <li>
               <strong>Account and menu data:</strong> while your account
               exists. When you delete your account, we delete your venue, menu,
-              categories, dishes, photos, and public link from active systems
+              categories, items, photos, and public link from active systems
               immediately.
             </li>
             <li>
