@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="maed digital menus">
+  <rect width="1200" height="630" fill="#FFFBF5"/>
+  <circle cx="990" cy="90" r="260" fill="#FDF3E3"/>
+  <circle cx="130" cy="590" r="230" fill="#FDEDE8"/>
+  <g transform="translate(140 220)">
+    <rect x="0" y="0" width="120" height="120" rx="32" fill="#FDEDE8"/>
+    <path d="M30 58h60M38 58v40c0 8 6 14 14 14h16c8 0 14-6 14-14V58M50 30c4 6 8 9 10 9s6-3 10-9" fill="none" stroke="#B93A1D" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <text x="140" y="430" font-family="Georgia, serif" font-size="112" font-weight="700" fill="#1F1A17">maed</text>
+  <text x="146" y="490" font-family="sans-serif" font-size="34" fill="#5C4B42">Beautiful digital menus for Ethiopian restaurants</text>
+</svg>
