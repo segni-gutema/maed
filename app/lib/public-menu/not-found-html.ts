@@ -6,8 +6,9 @@ import {
 import { maedMarkSvg } from "./mark";
 
 /**
- * Proxy serves these responses so a 404 status is set before streaming starts.
- * Next.js `notFound()` after a dynamic param streams a 200 in Cache Components.
+ * The `/m/[slug]` Route Handler serves these responses so a 404 status is set
+ * before streaming starts. `notFound()` in a streamed page only returns a 200
+ * under Cache Components.
  */
 export function menuNotFoundDocument(kind: MenuNotFoundKind): string {
   const { title, body } = MENU_NOT_FOUND_COPY[kind];
