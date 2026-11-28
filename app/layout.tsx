@@ -5,11 +5,7 @@ import {
   Playfair_Display,
 } from "next/font/google";
 import "./globals.css";
-import { Suspense } from "react";
 import { cn } from "@/lib/utils";
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { UtmCapture } from "@/components/utm-capture";
 
 const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
@@ -48,7 +44,7 @@ export const metadata: Metadata = {
   icons: [{ rel: "icon", url: "/favicon.svg", type: "image/svg+xml" }],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
@@ -59,14 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         playfairDisplay.variable,
       )}
     >
-      <body className="min-h-full flex flex-col">
-        <Suspense fallback={null}>
-          <UtmCapture />
-        </Suspense>
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
-      </body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }
