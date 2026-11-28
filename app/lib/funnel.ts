@@ -6,9 +6,11 @@ import {
   funnelEvent,
   type FunnelEventType,
 } from "@/app/db/schema/funnel";
-import { parseUtmAttribution, type UtmAttribution } from "@/lib/utm";
-
-const UTM_COOKIE_NAME = "maed_utm";
+import {
+  parseUtmAttribution,
+  type UtmAttribution,
+  UTM_COOKIE_NAME,
+} from "@/lib/utm";
 
 export type FunnelEventInput = {
   venueId?: string | null;

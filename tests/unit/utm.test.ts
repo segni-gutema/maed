@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseUtmAttribution } from "@/lib/utm";
+import { parseUtmAttribution, readUtmFromLocation } from "@/lib/utm";
 
 describe("parseUtmAttribution", () => {
   it("returns null for a missing or empty cookie", () => {
@@ -88,5 +88,34 @@ describe("parseUtmAttribution", () => {
     expect(parseUtmAttribution(JSON.stringify({ source: "" }))).toBeNull();
     expect(parseUtmAttribution("not-json-or-query-string")).toBeNull();
     expect(parseUtmAttribution(JSON.stringify(["source", "instagram"]))).toBeNull();
+  });
+});
+
+describe("readUtmFromLocation", () => {
+  it("returns null when no UTM params are present", () => {
+    expect(readUtmFromLocation("")).toBeNull();
+    expect(readUtmFromLocation("?foo=bar")).toBeNull();
+  });
+
+  it("reads the five approved UTM params from a query string", () => {
+    expect(
+      readUtmFromLocation(
+        "?utm_source=instagram&utm_medium=social&utm_campaign=pilot&utm_content=hero&utm_term=food",
+      ),
+    ).toEqual({
+      source: "instagram",
+      medium: "social",
+      campaign: "pilot",
+      content: "hero",
+      term: "food",
+    });
+  });
+
+  it("ignores non-UTM params and trims values", () => {
+    expect(
+      readUtmFromLocation("?utm_source=%20telegram%20&ref=abc"),
+    ).toEqual({
+      source: "telegram",
+    });
   });
 });
