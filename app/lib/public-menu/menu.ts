@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import db from "@/app/db";
 import { category, item, venue } from "@/app/db/schema";
 import type { ItemTagValue } from "@/app/db/schema/menu";
@@ -45,11 +46,34 @@ export type PublicMenu = {
 };
 
 /**
- * The cached public read. No analytics or funnel writes happen here.
- * Tagging happens after the venue lookup so every published menu entry is
- * invalidated by its own venue id.
+ * The public read. No analytics or funnel writes happen here.
+ *
+ * The venue revision is read before the cached scope and passed in as an
+ * argument, so it becomes part of the cache key. A seed rerun bumps
+ * `venue.updated_at`, which makes the next request see the new menu without
+ * needing a Server Action to invalidate the tag.
  */
 export async function getPublishedMenu(slug: string): Promise<PublicMenu | null> {
+  // The revision lookup uses the pooled pg client, whose idle timer calls
+  // Date.now(); keep it out of prerendering. MenuContent sits in Suspense.
+  await connection();
+
+  const [venueLookup] = await db
+    .select({ updatedAt: venue.updatedAt })
+    .from(venue)
+    .where(and(eq(venue.slug, slug), isNotNull(venue.publishedAt)))
+    .limit(1);
+
+  return readPublishedMenu(
+    slug,
+    venueLookup?.updatedAt.toISOString() ?? "unpublished",
+  );
+}
+
+async function readPublishedMenu(
+  slug: string,
+  venueRevision: string,
+): Promise<PublicMenu | null> {
   "use cache";
 
   cacheLife("hours");
@@ -63,6 +87,7 @@ export async function getPublishedMenu(slug: string): Promise<PublicMenu | null>
   if (!venueRow?.publishedAt) return null;
 
   cacheTag(venueTag(venueRow.id));
+  cacheTag(`${venueTag(venueRow.id)}:revision:${venueRevision}`);
 
   const categoryRows = await db
     .select()
