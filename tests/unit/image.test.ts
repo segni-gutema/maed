@@ -10,7 +10,8 @@ describe("validateImageFile", () => {
       ["photo.webp", "image/webp"],
     ] as const) {
       const file = new File([new Uint8Array([1, 2, 3])], name, { type });
-      expect(validateImageFile(file)).toEqual({ ok: true });
+      const result = validateImageFile(file);
+      expect((result as { ok: true }).ok).toBe(true);
     }
   });
 
@@ -20,45 +21,48 @@ describe("validateImageFile", () => {
       "big.jpg",
       { type: "image/jpeg" },
     );
-    expect(validateImageFile(tooBig)).toEqual({
-      ok: false,
-      code: "too-large",
-      message: "File too large. Maximum 10 MB.",
-    });
+    const result = validateImageFile(tooBig);
+    expect(result.ok).toBe(false);
+    expect((result as { code: "too-large" }).code).toBe("too-large");
+    expect((result as { message: string }).message).toBe("File too large. Maximum 10 MB.");
   });
 
   it("accepts a file exactly at 10 MB", () => {
     const atLimit = new File([new Uint8Array(10 * 1024 * 1024)], "limit.jpg", {
       type: "image/jpeg",
     });
-    expect(validateImageFile(atLimit)).toEqual({ ok: true });
+    const result = validateImageFile(atLimit);
+    expect(result.ok).toBe(true);
   });
 
   it("rejects unsupported formats by MIME type", () => {
     const file = new File([new Uint8Array([1, 2, 3])], "photo.gif", {
       type: "image/gif",
     });
-    expect(validateImageFile(file)).toEqual({
-      ok: false,
-      code: "bad-format",
-      message: "Unsupported format. Use JPEG, PNG, or WebP.",
-    });
+    const result = validateImageFile(file);
+    expect(result.ok).toBe(false);
+    expect((result as { code: "bad-format" }).code).toBe("bad-format");
+    expect((result as { message: string }).message).toBe("Unsupported format. Use JPEG, PNG, or WebP.");
   });
 
   it("rejects non-image files", () => {
     const file = new File([new Uint8Array([1, 2, 3])], "notes.txt", {
       type: "text/plain",
     });
-    expect(validateImageFile(file).ok).toBe(false);
-    expect(validateImageFile(file).code).toBe("bad-format");
+    const result = validateImageFile(file);
+    expect(result.ok).toBe(false);
+    expect((result as { code: "bad-format" }).code).toBe("bad-format");
   });
 
   it("falls back to the file extension when MIME type is missing", () => {
     const noType = new File([new Uint8Array([1, 2, 3])], "photo.webp");
-    expect(validateImageFile(noType)).toEqual({ ok: true });
+    const result = validateImageFile(noType);
+    expect((result as { ok: true }).ok).toBe(true);
 
     const badExt = new File([new Uint8Array([1, 2, 3])], "photo.bmp");
-    expect(validateImageFile(badExt).ok).toBe(false);
+    const result2 = validateImageFile(badExt);
+    expect(result2.ok).toBe(false);
+    expect((result2 as { code: "bad-format" }).code).toBe("bad-format");
   });
 });
 
