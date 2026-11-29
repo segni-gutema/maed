@@ -200,6 +200,7 @@ function createAppEnv(testUrl: string): NodeJS.ProcessEnv {
     TEST_DATABASE_URL: testUrl,
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     BETTER_AUTH_URL: BASE_URL,
+    NEXT_PUBLIC_SITE_URL: BASE_URL,
     BLOB_TEST_STUB: "1",
     BLOB_READ_WRITE_TOKEN: "",
     BLOB_STORE_ID: "",

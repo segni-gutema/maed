@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DEMO_MENU_PATH } from "@/app/lib/demo";
 import { Wordmark } from "./wordmark";
 
 export function Footer() {
@@ -36,7 +37,10 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/m/demo" className="hover:text-accent transition-colors">
+                  <Link
+                    href={DEMO_MENU_PATH}
+                    className="hover:text-accent transition-colors"
+                  >
                     Live demo
                   </Link>
                 </li>
@@ -108,6 +112,9 @@ export function Footer() {
                   </a>
                 </li>
               </ul>
+              <p className="text-xs leading-relaxed text-coffee-light">
+                We aim to reply within one working day.
+              </p>
             </div>
 
             <div className="flex flex-col gap-4">
