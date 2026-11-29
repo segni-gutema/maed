@@ -9,6 +9,7 @@ import { readUtmAttribution, scheduleFunnelEvent } from "@/app/lib/funnel";
 import { checkSlugAvailability } from "@/app/lib/slug-availability";
 import { authErrorCopy, slugCopy, venueNameCopy } from "@/lib/copy";
 import { normalizeSlug, normalizeVenueName, validateVenueName } from "@/lib/slug";
+import { touchVenue } from "@/app/db";
 
 const venueInputSchema = z.object({
   name: z.string().max(200),
@@ -149,4 +150,60 @@ function isUniqueViolation(error: unknown): boolean {
       "code" in error &&
       error.code === "23505",
   );
+}
+
+const venueBrandingInputSchema = z.object({
+  logoUrl: z.string().url().nullish(),
+  coverUrl: z.string().url().nullish(),
+  address: z.string().max(120).nullish(),
+  phone: z.string().max(30).nullish(),
+  instagram: z.string().max(40).nullish(),
+});
+
+export type UpdateVenueBrandingResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+/**
+ * Step 2 save: one venue update for logo, cover, address, phone and Instagram,
+ * bumping `venue.updated_at` through `touchVenue` in the same transaction.
+ * Empty fields are stored as null. All fields are optional.
+ */
+export async function updateVenueBrandingAction(
+  input: unknown,
+): Promise<UpdateVenueBrandingResult> {
+  const session = await requireSession("/onboarding/step2");
+  const owned = await getOwnedVenue(session.user.id);
+  if (!owned) return { ok: false, error: authErrorCopy.generic };
+
+  const parsed = venueBrandingInputSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: authErrorCopy.generic };
+
+  const data = parsed.data;
+  const normalize = (value: unknown): string | null => {
+    if (value == null) return null;
+    const trimmed = String(value).trim();
+    return trimmed === "" ? null : trimmed;
+  };
+
+  try {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(venue)
+        .set({
+          logoUrl: data.logoUrl == null ? null : String(data.logoUrl),
+          coverUrl: data.coverUrl == null ? null : String(data.coverUrl),
+          address: normalize(data.address),
+          phone: normalize(data.phone),
+          instagram: normalize(data.instagram),
+        })
+        .where(eq(venue.id, owned.id));
+      await touchVenue(owned.id, tx);
+    });
+
+    return { ok: true };
+  } catch (error) {
+    console.error("[onboarding] failed to update venue branding", error);
+    return { ok: false, error: authErrorCopy.generic };
+  }
 }
