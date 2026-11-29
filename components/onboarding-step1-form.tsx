@@ -102,7 +102,7 @@ export function OnboardingStep1Form() {
         }
         return;
       }
-      router.push("/dashboard");
+      router.push("/onboarding/step2");
       router.refresh();
     } catch {
       setBanner(slugCopy.taken);

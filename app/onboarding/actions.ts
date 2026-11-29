@@ -5,6 +5,7 @@ import { z } from "zod";
 import db from "@/app/db";
 import { venue } from "@/app/db/schema";
 import { getOwnedVenue, requireSession } from "@/app/lib/guards";
+import { redirect } from "next/navigation";
 import { readUtmAttribution, scheduleFunnelEvent } from "@/app/lib/funnel";
 import { checkSlugAvailability } from "@/app/lib/slug-availability";
 import { authErrorCopy, slugCopy, venueNameCopy } from "@/lib/copy";
