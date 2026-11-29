@@ -8,6 +8,8 @@ import { OnboardingStep2Form } from "@/components/onboarding-step2-form";
  * redirect to the dashboard once a venue exists, so the wizard can continue
  * through step 3.
  */
+export const instant = false;
+
 export default async function OnboardingStep2Page() {
   const session = await getSession();
   if (!session) redirect("/sign-in");
