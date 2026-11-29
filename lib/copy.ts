@@ -63,10 +63,26 @@ export const onboardingCopy = {
   nonLatinHelper: "Enter a Latin link name (e.g. selam-restaurant).",
   slugLockNote:
     "You can change this until you publish. After that, your link is permanent because printed QR codes point to it.",
+  step2Title: "Logo, cover and contact",
+  step2Lede: "Your logo and cover appear on your public menu. All fields are optional.",
+  logoLabel: "Logo (square)",
+  coverLabel: "Cover photo (wide)",
+  addressLabel: "Address",
+  phoneLabel: "Phone",
+  instagramLabel: "Instagram",
+  addressPlaceholder: "Street, city",
+  phonePlaceholder: "+251 11 123 4567",
+  instagramPlaceholder: "@selamkitchen",
+  skipForNow: "Skip for now",
   continue: "Continue",
   back: "Back",
   checking: "Checking…",
   available: "Available",
+  fileTooLarge: "File too large. Maximum 10 MB.",
+  badFormat: "Unsupported format. Use JPEG, PNG, or WebP.",
+  saveError: "Couldn't save. Check your connection and try again.",
+  uploading: "Uploading…",
+  saving: "Saving…",
 } as const;
 
 export const WHATSAPP_URL =

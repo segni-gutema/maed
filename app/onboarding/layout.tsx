@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { requireOnboarding } from "@/app/lib/guards";
+import { requireSession } from "@/app/lib/guards";
 
-// The guard reads the session at request time and blocks on its redirect.
+// Every onboarding step requires a signed-in owner. Step-level guards handle
+// the venue-existence rules (step 1 is the gate; steps 2-3 continue the
+// wizard once the venue exists).
 export const instant = false;
 
 export default async function OnboardingLayout({ children }: { children: ReactNode }) {
-  await requireOnboarding("/onboarding/step1");
+  await requireSession("/onboarding/step1");
   return children;
 }
