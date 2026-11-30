@@ -51,7 +51,7 @@ const primaryButton =
 const secondaryButton =
   `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
 const dangerButton =
-  `${buttonBase} bg-[var(--maed-danger-solid)] text-white hover:bg-[#94201a]`;
+  `${buttonBase} bg-[var(--maed-danger-solid)] text-white hover:brightness-90`;
 const ghostButton =
   `${buttonBase} bg-transparent text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
 const inputClass =
@@ -635,7 +635,7 @@ function CategoryOptionsSheet({
           <button
             type="button"
             onClick={onDelete}
-            className="flex min-h-[50px] w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-[13.5px] font-medium text-[var(--maed-danger)] hover:bg-[var(--maed-danger-bg)]"
+            className={`${dangerButton} w-full justify-start rounded-none text-[13.5px]`}
           >
             <Trash2 className="size-[18px]" aria-hidden />
             {categoryCopy.deleteAction}

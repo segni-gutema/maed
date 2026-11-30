@@ -173,6 +173,8 @@
   --maed-live-border: #2f5738;
   --maed-danger: #f0857c;
   --maed-danger-bg: #3a1c19;
+  --maed-danger-solid: #b3261e;
+  --maed-live-solid: #2f6b3a;
 }
 
 @layer base {
