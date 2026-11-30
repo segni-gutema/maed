@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BookOpen, Home, QrCode, Settings } from "lucide-react";
 
 const TABS = [
-  { label: "Home", href: "/dashboard" },
-  { label: "Menu", href: "/dashboard/menu" },
-  { label: "QR", href: "/dashboard/qr" },
-  { label: "Settings", href: "/dashboard/settings" },
+  { label: "Home", href: "/dashboard", Icon: Home },
+  { label: "Menu", href: "/dashboard/menu", Icon: BookOpen },
+  { label: "QR", href: "/dashboard/qr", Icon: QrCode },
+  { label: "Settings", href: "/dashboard/settings", Icon: Settings },
 ] as const;
 
 export function DashboardTabs() {
@@ -16,22 +17,25 @@ export function DashboardTabs() {
   return (
     <nav
       aria-label="Dashboard"
-      className="fixed inset-x-0 bottom-0 z-10 flex border-t border-[var(--maed-line,#d8cdc0)] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:border-t-0"
+      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-[var(--maed-border)] bg-[var(--maed-surface)] px-2 pt-[5px] pb-[calc(5px+env(safe-area-inset-bottom))] md:static md:mx-auto md:w-full md:max-w-3xl md:rounded-2xl md:border md:py-1.5"
     >
-      {TABS.map((tab) => {
-        const active = pathname === tab.href;
+      {TABS.map(({ label, href, Icon }) => {
+        const active =
+          pathname === href ||
+          (href !== "/dashboard" && pathname.startsWith(`${href}/`));
         return (
           <Link
-            key={tab.href}
-            href={tab.href}
+            key={href}
+            href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-14 flex-1 items-center justify-center text-sm font-medium ${
+            className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10.5px] font-semibold ${
               active
-                ? "text-[var(--maed-accent,#8a4b2a)]"
-                : "text-[var(--maed-muted,#6b5f56)]"
+                ? "bg-[var(--maed-accent-light)] text-[var(--maed-accent-dark)]"
+                : "text-[var(--maed-muted)]"
             }`}
           >
-            {tab.label}
+            <Icon className="size-[22px]" aria-hidden />
+            <span>{label}</span>
           </Link>
         );
       })}

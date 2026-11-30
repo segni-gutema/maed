@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { DashboardTabs } from "@/components/dashboard-tabs";
 import { signOutAction } from "./actions";
 import { requireDashboard } from "@/app/lib/guards";
@@ -10,23 +11,30 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const session = await requireDashboard();
 
   return (
-    <div className="flex min-h-svh flex-col pb-14 md:pb-0">
-      <header className="border-b border-[var(--maed-line,#d8cdc0)] bg-white">
-        <div className="container-narrow flex items-center justify-between px-4 py-3">
-          <span className="font-[family-name:var(--font-display)] text-lg font-semibold">
-            maed · dashboard
-          </span>
+    <div className="flex min-h-svh flex-col bg-[var(--maed-paper-dark)] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-6">
+      <header className="sticky top-0 z-20 border-b border-[var(--maed-border)] bg-[var(--maed-paper)]">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-2">
+          <Link href="/dashboard" className="inline-flex items-baseline gap-1">
+            <span className="font-[family-name:var(--font-display)] text-[23px] leading-none font-bold tracking-[-0.02em]">
+              maed
+            </span>
+            <span className="font-[family-name:var(--font-ethiopic)] text-[13px] leading-none font-medium text-[var(--maed-accent-dark)]">
+              ማዕድ
+            </span>
+          </Link>
           <form action={signOutAction}>
             <button
               type="submit"
-              className="rounded-lg border border-[var(--maed-line,#d8cdc0)] px-3 py-2 text-sm"
+              className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
             >
               Sign out
             </button>
           </form>
         </div>
       </header>
-      <div className="container-narrow flex-1 px-4 py-8">{children}</div>
+      <div className="mx-auto w-full max-w-3xl flex-1 bg-[var(--maed-paper)] px-5 pt-2.5 pb-8 md:my-6 md:rounded-2xl md:border md:border-[var(--maed-border)] md:px-8 md:pt-6">
+        {children}
+      </div>
       <DashboardTabs />
       <span className="sr-only">Signed in as {session.user.name}</span>
     </div>
