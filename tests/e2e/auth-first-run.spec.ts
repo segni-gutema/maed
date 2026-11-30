@@ -237,7 +237,7 @@ test("onboarding step 1 suggests a slug, checks availability and creates one ven
   await expect(page.getByText("Available", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/onboarding\/step2$/);
 
   const venue = await getVenueBySlug(slug);
   expect(venue).toMatchObject({ owner_id: owner.id, name: "Café de l'Aube" });

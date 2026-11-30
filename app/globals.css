@@ -106,6 +106,15 @@
   --maed-border: #eadfd6;
   --maed-border-strong: #d8c9bc;
   --maed-sold-out: #9a8a7a;
+  --maed-muted: #7a6a60;
+  --maed-live: #2f6b3a;
+  --maed-live-bg: #eaf5ec;
+  --maed-live-border: #cbe6d1;
+  --maed-danger: #b3261e;
+  --maed-danger-bg: #fdecea;
+  /* Solid fills keep white text readable in both themes. */
+  --maed-danger-solid: #b3261e;
+  --maed-live-solid: #2f6b3a;
 
   --sidebar: oklch(0.988 0.003 106.5);
   --sidebar-foreground: oklch(0.153 0.006 107.1);
@@ -158,6 +167,12 @@
   --maed-coffee-light: oklch(0.737 0.021 106.9);
   --maed-border: oklch(1 0 0 / 10%);
   --maed-border-strong: oklch(1 0 0 / 15%);
+  --maed-muted: oklch(0.737 0.021 106.9);
+  --maed-live: #8fd39d;
+  --maed-live-bg: #1d3222;
+  --maed-live-border: #2f5738;
+  --maed-danger: #f0857c;
+  --maed-danger-bg: #3a1c19;
 }
 
 @layer base {
@@ -213,4 +228,54 @@
 /* Legal page narrow container */
 .container-narrow {
   max-width: 48rem;
+}
+
+/* Menu reads and sheets (#28) — the loading shimmer, sheet and toast
+   transitions come from the approved dashboard prototype (#8). */
+@keyframes maed-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.maed-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--maed-paper-dark) 25%,
+    var(--maed-paper) 50%,
+    var(--maed-paper-dark) 75%
+  );
+  background-size: 200% 100%;
+  animation: maed-shimmer 1.4s infinite;
+  border-radius: 0.75rem;
+}
+
+@keyframes maed-sheet-in {
+  from {
+    transform: translateY(22px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.maed-sheet-in {
+  animation: maed-sheet-in 0.22s ease;
+}
+
+@keyframes maed-toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.maed-toast-in {
+  animation: maed-toast-in 0.2s ease;
 }

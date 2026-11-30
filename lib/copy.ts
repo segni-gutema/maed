@@ -87,3 +87,76 @@ export const onboardingCopy = {
 
 export const WHATSAPP_URL =
   "https://wa.me/251935969017?text=Hi%20maed%20%E2%80%94%20I%20need%20help%20signing%20in.";
+
+/**
+ * Category management copy. Source of truth: `proposal/screen-flows` §2.1,
+ * §3, §4, §5 and §11; sheet titles and toasts follow the approved dashboard
+ * prototype (#8).
+ */
+export const categoryCopy = {
+  nameLabel: "Category name",
+  namePlaceholder: "e.g. Mains",
+  descriptionLabel: "Description",
+  descriptionPlaceholder: "A short note for diners.",
+  optional: "Optional",
+  newTitle: "New category",
+  renameTitle: "Rename category",
+  optionsTitle: "Category options",
+  formHelper: "Categories group your dishes on the public menu.",
+  name: {
+    required: "Add a category name.",
+    min: "Use at least 2 characters.",
+    max: "Use 40 characters or fewer.",
+    duplicate: "This category already exists.",
+  },
+  addAction: "Add category",
+  saveAction: "Save",
+  saving: "Saving…",
+  cancel: "Cancel",
+  renameAction: "Rename category",
+  deleteAction: "Delete category",
+  optionsLabel: (name: string) => `Options for ${name}`,
+  deleteTitle: (name: string) => `Delete ${name}?`,
+  deleteBody: (dishCount: number) =>
+    dishCount > 0
+      ? `This will also delete ${dishCount} ${
+          dishCount === 1 ? "dish" : "dishes"
+        }. This can't be undone.`
+      : "This can't be undone.",
+  discardTitle: "Discard changes?",
+  keepEditing: "Keep editing",
+  discardAction: "Discard",
+  added: "Category added",
+  saved: "Category saved",
+  deleted: "Category deleted",
+  saveError: "Couldn't save. Check your connection and try again.",
+} as const;
+
+/** Menu tab chrome. Empty and error copy comes from the state catalogue. */
+export const menuCopy = {
+  title: "Menu",
+  addCategory: "Add category",
+  addCategoryShort: "Category",
+  draftLabel: "Draft",
+  draftBody: "only you can see this",
+  live: "Live",
+  liveBody: "Saved changes appear instantly.",
+  view: "View",
+  loading: "Loading menu…",
+  loadErrorBody: "Couldn't load. Check your connection and try again.",
+  tryAgain: "Try again",
+  suggestions: ["Starters", "Mains", "Drinks", "Desserts"],
+} as const;
+
+export const emptyCopy = {
+  noCategories: {
+    title: "Your menu is empty",
+    body: "Add your first category to get started.",
+    action: "Add category",
+  },
+  noItems: (categoryName: string) => ({
+    title: "No dishes yet",
+    body: `Add your first dish to ${categoryName}.`,
+    action: "Add dish",
+  }),
+} as const;
