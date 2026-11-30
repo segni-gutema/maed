@@ -49,13 +49,13 @@ const buttonBase =
 const primaryButton =
   `${buttonBase} bg-[var(--maed-accent-dark)] text-white hover:bg-[#a33218]`;
 const secondaryButton =
-  `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-white text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
+  `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
 const dangerButton =
   `${buttonBase} bg-[var(--maed-danger-solid)] text-white hover:bg-[#94201a]`;
 const ghostButton =
   `${buttonBase} bg-transparent text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
 const inputClass =
-  "min-h-12 w-full rounded-xl border-[1.5px] border-[var(--maed-border-strong)] bg-white px-3.5 py-3 text-base text-[var(--maed-coffee)] outline-none transition-colors focus:border-[var(--maed-accent)] focus:shadow-[0_0_0_3px_var(--maed-accent-light)]";
+  "min-h-12 w-full rounded-xl border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 py-3 text-base text-[var(--maed-coffee)] outline-none transition-colors focus:border-[var(--maed-accent)] focus:shadow-[0_0_0_3px_var(--maed-accent-light)]";
 
 export function MenuCategories({ categories, venue }: Props) {
   const router = useRouter();
@@ -268,7 +268,7 @@ export function MenuCategories({ categories, venue }: Props) {
           <button
             type="button"
             onClick={() => openAdd()}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-[var(--maed-border-strong)] bg-white px-3.5 text-[13.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 text-[13.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
           >
             <Plus className="size-[15px]" aria-hidden />
             {menuCopy.addCategoryShort}
@@ -415,7 +415,7 @@ function CategoryCard({
   onOptions: () => void;
 }) {
   return (
-    <div className="mb-2.5 flex items-center gap-1 rounded-2xl border border-[var(--maed-border)] bg-white p-1 shadow-[0_1px_2px_rgba(31,26,23,0.06)]">
+    <div className="mb-2.5 flex items-center gap-1 rounded-2xl border border-[var(--maed-border)] bg-[var(--maed-surface)] p-1 shadow-[0_1px_2px_rgba(31,26,23,0.06)]">
       <Link
         href={`/dashboard/menu/${category.id}`}
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2.5 text-left active:bg-[var(--maed-paper-dark)]"
@@ -472,7 +472,7 @@ function EmptyMenu({
             key={name}
             type="button"
             onClick={() => onPick(name)}
-            className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-white px-3 text-[12.5px] font-medium text-[var(--maed-coffee)] active:border-[var(--maed-accent)] active:bg-[var(--maed-accent-light)]"
+            className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-medium text-[var(--maed-coffee)] active:border-[var(--maed-accent)] active:bg-[var(--maed-accent-light)]"
           >
             {name}
           </button>
@@ -623,7 +623,7 @@ function CategoryOptionsSheet({
       </div>
 
       <div className="min-h-0 overflow-y-auto px-5 pt-2.5 pb-4">
-        <div className="overflow-hidden rounded-2xl border border-[var(--maed-border)] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[var(--maed-border)] bg-[var(--maed-surface)]">
           <button
             type="button"
             onClick={onRename}

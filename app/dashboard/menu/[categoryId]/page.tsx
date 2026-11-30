@@ -77,7 +77,7 @@ export default async function DashboardCategoryPage({
 
       <div className="mt-4">
         {itemRows.length > 0 ? (
-          <div className="rounded-2xl border border-[var(--maed-border)] bg-white px-3.5">
+          <div className="rounded-2xl border border-[var(--maed-border)] bg-[var(--maed-surface)] px-3.5">
             {itemRows.map((row) => (
               <div
                 key={row.id}
