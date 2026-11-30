@@ -132,6 +132,68 @@ export const categoryCopy = {
   saveError: "Couldn't save. Check your connection and try again.",
 } as const;
 
+/**
+ * Item list and editor copy. Source of truth: `proposal/screen-flows` §1.6,
+ * §2.1, §4, §5, §11 and the approved dashboard prototype (#8).
+ */
+export const itemCopy = {
+  newTitle: "New dish",
+  editTitle: "Edit dish",
+  nameLabel: "Dish name",
+  namePlaceholder: "e.g. Doro Wat",
+  descriptionLabel: "Description",
+  descriptionPlaceholder: "What's in it? Any details diners should know.",
+  optional: "Optional",
+  priceLabel: "Price (ETB)",
+  pricePlaceholder: "380",
+  priceHelper: "Enter the price in birr. Example: 240 or 240.50.",
+  photoAdd: "Add photo",
+  photoChange: "Change photo",
+  photoHelper: "Optional · one photo",
+  tagsLabel: "Tags",
+  tagsHelper: "These help diners spot dishes that fit their diet.",
+  availableLabel: "Available today",
+  availableHelper: "Turn off when you run out. This saves instantly.",
+  listTip: "Tap a price to edit it. Toggle a dish off when you run out.",
+  deleteAction: "Delete dish",
+  cancel: "Cancel",
+  saveAction: "Save dish",
+  saveLive: "Save — goes live",
+  saving: "Saving…",
+  retry: "Retry",
+  name: {
+    required: "Add a dish name.",
+    min: "Use at least 2 characters.",
+    max: "Use 80 characters or fewer.",
+    duplicate: "This dish already exists in this category.",
+  },
+  price: {
+    required: "Add a price.",
+    format: "Use a number like 240 or 240.50.",
+    min: "Price must be more than 0.",
+    max: "Price looks too high.",
+  },
+  savingError: "Couldn't save. Check your connection and try again.",
+  loadError: "Couldn't load. Check your connection and try again.",
+  saved: (published: boolean) => (published ? "Saved — live" : "Saved"),
+  deleted: "Dish deleted",
+  priceUpdated: (published: boolean) =>
+    published ? "Price updated — live" : "Price updated",
+  markedAvailable: "Marked available",
+  markedSoldOut: "Marked sold out",
+  discardTitle: "Discard changes?",
+  discardBody: (name: string) =>
+    `Your edits to ${name || "this dish"} haven't been saved.`,
+  keepEditing: "Keep editing",
+  discardAction: "Discard",
+  deleteTitle: (name: string) => `Delete ${name}?`,
+  deleteBody: (published: boolean) =>
+    published
+      ? "This will disappear from your live menu immediately. This can't be undone."
+      : "This dish will be removed from your menu. This can't be undone.",
+  uploadInProgress: "Upload in progress. Closing will cancel the upload.",
+} as const;
+
 /** Menu tab chrome. Empty and error copy comes from the state catalogue. */
 export const menuCopy = {
   title: "Menu",
