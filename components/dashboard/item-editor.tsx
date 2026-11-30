@@ -1,0 +1,717 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
+import {
+  AlertCircle,
+  Camera,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  createItemAction,
+  deleteItemAction,
+  setItemAvailabilityAction,
+  setItemPriceAction,
+  updateItemAction,
+} from "@/app/dashboard/menu/[categoryId]/actions";
+import type { ItemTagValue } from "@/app/db/schema/menu";
+import {
+  DashboardToast,
+  flashDashboardToast,
+} from "@/components/dashboard/flash-toast";
+import { itemCopy } from "@/lib/copy";
+import {
+  formatPriceInput,
+  ITEM_DESCRIPTION_MAX,
+  ITEM_TAGS,
+  itemNameError,
+  normalizeItemDescription,
+  normalizeItemName,
+  parseItemPrice,
+} from "@/lib/item";
+import { useItemUploadInProgress } from "@/lib/item-upload";
+import { tagLabel } from "@/app/lib/public-menu/format";
+
+export type ItemEditorInitial = {
+  id?: string;
+  name: string;
+  description: string;
+  price: string;
+  isAvailable: boolean;
+  tags: ItemTagValue[];
+  photoUrl: string | null;
+};
+
+type Props = {
+  mode: "new" | "edit";
+  categoryId: string;
+  published: boolean;
+  initial: ItemEditorInitial;
+};
+
+type Values = {
+  name: string;
+  description: string;
+  price: string;
+  isAvailable: boolean;
+  tags: ItemTagValue[];
+  photoUrl: string | null;
+};
+
+type FieldErrors = {
+  name?: string;
+  price?: string;
+  form?: string;
+};
+
+// A saved/discarded editor can still be restored from the Router cache when
+// the owner presses Back. This short-lived marker keeps that stale draft from
+// arming the discard guard again.
+const RELEASED_EDITOR_KEY = "maed:item-editor-released";
+
+const buttonBase =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55";
+const primaryButton =
+  `${buttonBase} bg-[var(--maed-accent-dark)] text-white hover:bg-[#a33218]`;
+const secondaryButton =
+  `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
+const dangerButton =
+  `${buttonBase} bg-[var(--maed-danger-solid)] text-white hover:brightness-90`;
+const ghostButton =
+  `${buttonBase} bg-transparent text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
+const inputClass =
+  "min-h-12 w-full rounded-xl border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 py-3 text-base text-[var(--maed-coffee)] outline-none transition-colors focus:border-[var(--maed-accent)] focus:shadow-[0_0_0_3px_var(--maed-accent-light)]";
+
+function sameTags(a: readonly ItemTagValue[], b: readonly ItemTagValue[]): boolean {
+  return a.length === b.length && a.every((tag, index) => tag === b[index]);
+}
+
+export function ItemEditor({ mode, categoryId, published, initial }: Props) {
+  const [values, setValues] = useState<Values>({ ...initial });
+  const [savedValues, setSavedValues] = useState<Values>({ ...initial });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [busyInstant, setBusyInstant] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(
+    null,
+  );
+  const uploadInProgress = useItemUploadInProgress();
+  const leavingRef = useRef(false);
+  const retryRef = useRef<(() => void) | null>(null);
+
+  const categoryHref = `/dashboard/menu/${categoryId}`;
+  const editorHref = initial.id
+    ? `${categoryHref}/${initial.id}`
+    : `${categoryHref}/new`;
+  const isDirty =
+    values.name !== savedValues.name ||
+    values.description !== savedValues.description ||
+    values.photoUrl !== savedValues.photoUrl ||
+    !sameTags(values.tags, savedValues.tags);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // A fresh visit starts with a fresh guard; stale cached instances never
+  // remount, so their release marker survives until the Back bounce consumes it.
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(RELEASED_EDITOR_KEY);
+      if (raw && (JSON.parse(raw) as { href?: string }).href === editorHref) {
+        window.sessionStorage.removeItem(RELEASED_EDITOR_KEY);
+      }
+    } catch {
+      // Storage may be disabled; the guard still works for fresh visits.
+    }
+  }, [editorHref]);
+
+  useEffect(() => {
+    if (!isDirty && !uploadInProgress) return;
+    function warn(event: BeforeUnloadEvent) {
+      if (leavingRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty, uploadInProgress]);
+
+  // App Router back navigation does not fire beforeunload. When a dirty form
+  // sees popstate, restore the editor entry and ask before discarding. A saved
+  // or discarded editor can still come back from the Router cache, so the
+  // release marker bounces that stale draft straight to the category.
+  useEffect(() => {
+    function onPopState() {
+      try {
+        const raw = window.sessionStorage.getItem(RELEASED_EDITOR_KEY);
+        if (raw) {
+          const released = JSON.parse(raw) as { href: string; at: number };
+          const age = Date.now() - released.at;
+          if (released.href === editorHref && age < 30_000) {
+            // Ignore the popstate from our own navigation, but bounce a later
+            // return to the stale editor without arming the guard again.
+            if (age > 250) {
+              leavingRef.current = true;
+              window.location.replace(categoryHref);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Storage may be disabled; fall through to the normal guard.
+      }
+      if (leavingRef.current || !isDirty) return;
+      setConfirmDiscard(true);
+      window.history.pushState({ maedItemDraftGuard: true }, "", editorHref);
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [isDirty, editorHref, categoryHref]);
+
+  function showToast(message: string, error = false) {
+    setToast({ message, error });
+  }
+
+  function navigateToCategory() {
+    // A real document navigation replaces the editor entry, so Back never
+    // re-enters a saved or discarded draft.
+    leavingRef.current = true;
+    try {
+      window.sessionStorage.setItem(
+        RELEASED_EDITOR_KEY,
+        JSON.stringify({ href: editorHref, at: Date.now() }),
+      );
+    } catch {
+      // Storage may be disabled; the normal guard still applies on this visit.
+    }
+    window.location.replace(categoryHref);
+  }
+
+  function requestClose() {
+    if (saving || deleting || busyInstant) return;
+    if (uploadInProgress) {
+      showToast(itemCopy.uploadInProgress, true);
+      return;
+    }
+    if (isDirty) {
+      setConfirmDiscard(true);
+      return;
+    }
+    navigateToCategory();
+  }
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (confirmDelete) {
+        setConfirmDelete(false);
+      } else if (confirmDiscard) {
+        setConfirmDiscard(false);
+      } else {
+        requestClose();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // requestClose reads the current state; re-register on every render.
+  });
+
+  function toggleTag(tag: ItemTagValue) {
+    setValues((current) => ({
+      ...current,
+      tags: current.tags.includes(tag)
+        ? current.tags.filter((value) => value !== tag)
+        : [...current.tags, tag],
+    }));
+  }
+
+  async function handlePriceBlur() {
+    if (mode !== "edit" || !initial.id) return;
+    const parsed = parseItemPrice(values.price);
+    if (!parsed.ok) {
+      setErrors((current) => ({ ...current, price: parsed.message }));
+      showToast(parsed.message, true);
+      return;
+    }
+    const saved = parseItemPrice(savedValues.price);
+    if (saved.ok && saved.santim === parsed.santim) return;
+
+    setBusyInstant(true);
+    try {
+      const result = await setItemPriceAction(initial.id, values.price);
+      if (!result.ok) {
+        retryRef.current = () => void handlePriceBlur();
+        setErrors((current) => ({ ...current, price: result.error, form: result.error }));
+        showToast(result.error, true);
+        return;
+      }
+      const normalized = formatPriceInput(result.santim);
+      setValues((current) => ({ ...current, price: normalized }));
+      setSavedValues((current) => ({ ...current, price: normalized }));
+      setErrors((current) => ({ ...current, price: undefined, form: undefined }));
+      retryRef.current = null;
+      showToast(itemCopy.priceUpdated(published));
+    } catch {
+      retryRef.current = () => void handlePriceBlur();
+      setErrors((current) => ({ ...current, form: itemCopy.savingError }));
+      showToast(itemCopy.savingError, true);
+    } finally {
+      setBusyInstant(false);
+    }
+  }
+
+  async function handleAvailabilityToggle() {
+    const next = !values.isAvailable;
+    setValues((current) => ({ ...current, isAvailable: next }));
+    if (mode !== "edit" || !initial.id) return;
+
+    setBusyInstant(true);
+    try {
+      const result = await setItemAvailabilityAction(initial.id, next);
+      if (!result.ok) {
+        setValues((current) => ({ ...current, isAvailable: !next }));
+        retryRef.current = () => void handleAvailabilityToggle();
+        setErrors((current) => ({ ...current, form: result.error }));
+        showToast(result.error, true);
+        return;
+      }
+      setSavedValues((current) => ({ ...current, isAvailable: next }));
+      setErrors((current) => ({ ...current, form: undefined }));
+      retryRef.current = null;
+      showToast(next ? itemCopy.markedAvailable : itemCopy.markedSoldOut);
+    } catch {
+      setValues((current) => ({ ...current, isAvailable: !next }));
+      retryRef.current = () => void handleAvailabilityToggle();
+      setErrors((current) => ({ ...current, form: itemCopy.savingError }));
+      showToast(itemCopy.savingError, true);
+    } finally {
+      setBusyInstant(false);
+    }
+  }
+
+  async function saveDraft() {
+    if (saving) return;
+    if (uploadInProgress) {
+      showToast(itemCopy.uploadInProgress, true);
+      return;
+    }
+
+    const name = normalizeItemName(values.name);
+    const nameIssue = itemNameError(name);
+    const price = parseItemPrice(values.price);
+    const nextErrors: FieldErrors = {};
+    if (nameIssue) nextErrors.name = itemCopy.name[nameIssue];
+    if (!price.ok) nextErrors.price = price.message;
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setSaving(true);
+    setErrors({});
+    retryRef.current = () => void saveDraft();
+    const payload = {
+      name,
+      description: normalizeItemDescription(values.description),
+      price: values.price,
+      tags: values.tags,
+      photoUrl: values.photoUrl,
+      isAvailable: values.isAvailable,
+    };
+
+    try {
+      const result = initial.id
+        ? await updateItemAction(initial.id, payload)
+        : await createItemAction(categoryId, payload);
+      if (!result.ok) {
+        setErrors({ [result.field ?? "form"]: result.error });
+        showToast(result.error, true);
+        return;
+      }
+
+      retryRef.current = null;
+      flashDashboardToast(itemCopy.saved(published));
+      navigateToCategory();
+    } catch {
+      setErrors({ form: itemCopy.savingError });
+      showToast(itemCopy.savingError, true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void saveDraft();
+  }
+
+  function retryFailedMutation() {
+    const retry = retryRef.current;
+    retryRef.current = null;
+    setErrors({});
+    if (retry) retry();
+    else void saveDraft();
+  }
+
+  async function handleDelete() {
+    if (!initial.id || deleting) return;
+    setDeleting(true);
+    try {
+      const result = await deleteItemAction(initial.id);
+      if (!result.ok) {
+        setConfirmDelete(false);
+        showToast(result.error, true);
+        return;
+      }
+      flashDashboardToast(itemCopy.deleted);
+      navigateToCategory();
+    } catch {
+      setConfirmDelete(false);
+      showToast(itemCopy.savingError, true);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <section className="-mx-5 flex min-h-[calc(100dvh-190px)] flex-col md:-mx-8 md:rounded-2xl">
+      <header className="flex min-h-14 items-center gap-2 border-b border-[var(--maed-border)] px-1">
+        <button
+          type="button"
+          onClick={requestClose}
+          aria-label="Close dish editor"
+          className="grid size-11 place-items-center rounded-full text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
+        >
+          <X className="size-5" aria-hidden />
+        </button>
+        <h1 className="font-[family-name:var(--font-display)] text-[20px] font-semibold">
+          {mode === "new" ? itemCopy.newTitle : itemCopy.editTitle}
+        </h1>
+      </header>
+
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-1 flex-col"
+      >
+        <div className="flex-1 px-1 pt-4 pb-5">
+          {errors.form ? (
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#f3c9c4] bg-[var(--maed-danger-bg)] px-3 py-2.5 text-[12.5px] leading-[1.4] text-[var(--maed-danger)]">
+              <AlertCircle className="mt-px size-[17px] shrink-0" aria-hidden />
+              <span>{errors.form}</span>
+              <button
+                type="button"
+                onClick={retryFailedMutation}
+                className="ml-auto font-bold underline underline-offset-2"
+              >
+                {itemCopy.retry}
+              </button>
+            </div>
+          ) : null}
+
+          <div className="mb-5">
+            <button
+              type="button"
+              disabled
+              aria-label={values.photoUrl ? itemCopy.photoChange : itemCopy.photoAdd}
+              className="flex min-h-[136px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-[var(--maed-border-strong)] bg-[var(--maed-paper-dark)] text-[var(--maed-muted)]"
+            >
+              {values.photoUrl ? (
+                <Image
+                  src={values.photoUrl}
+                  alt=""
+                  width={72}
+                  height={72}
+                  unoptimized
+                  className="size-[72px] rounded-xl object-cover"
+                />
+              ) : (
+                <Camera className="size-[25px]" aria-hidden />
+              )}
+              <span className="text-[13.5px] font-semibold text-[var(--maed-coffee)]">
+                {values.photoUrl ? itemCopy.photoChange : itemCopy.photoAdd}
+              </span>
+              <span className="text-[11.5px]">{itemCopy.photoHelper}</span>
+            </button>
+          </div>
+
+          <div className="mb-4 flex flex-col gap-1.5">
+            <label htmlFor="item-name" className="text-[13px] font-semibold">
+              {itemCopy.nameLabel}
+            </label>
+            <input
+              id="item-name"
+              name="name"
+              value={values.name}
+              onChange={(event) =>
+                setValues((current) => ({ ...current, name: event.target.value }))
+              }
+              placeholder={itemCopy.namePlaceholder}
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? "item-name-error" : undefined}
+              className={inputClass}
+              autoFocus={mode === "new"}
+            />
+            {errors.name ? (
+              <span
+                id="item-name-error"
+                className="flex items-start gap-1.5 text-[12.5px] leading-[1.35] text-[var(--maed-danger)]"
+              >
+                <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden />
+                {errors.name}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mb-4 flex flex-col gap-1.5">
+            <label htmlFor="item-description" className="text-[13px] font-semibold">
+              {itemCopy.descriptionLabel}{" "}
+              <span className="font-normal text-[var(--maed-muted)]">
+                {itemCopy.optional}
+              </span>
+            </label>
+            <textarea
+              id="item-description"
+              name="description"
+              rows={3}
+              maxLength={ITEM_DESCRIPTION_MAX}
+              value={values.description}
+              onChange={(event) =>
+                setValues((current) => ({
+                  ...current,
+                  description: event.target.value,
+                }))
+              }
+              placeholder={itemCopy.descriptionPlaceholder}
+              className={`${inputClass} min-h-[88px] resize-y`}
+            />
+            <span className="text-right text-[11.5px] text-[var(--maed-muted)]">
+              {values.description.length}/{ITEM_DESCRIPTION_MAX}
+            </span>
+          </div>
+
+          <div className="mb-5 flex flex-col gap-1.5">
+            <label htmlFor="item-price" className="text-[13px] font-semibold">
+              {itemCopy.priceLabel}
+            </label>
+            <div className="flex items-center gap-2 rounded-xl border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 focus-within:border-[var(--maed-accent)] focus-within:shadow-[0_0_0_3px_var(--maed-accent-light)]">
+              <span className="text-[13px] font-semibold text-[var(--maed-muted)]">
+                ETB
+              </span>
+              <input
+                id="item-price"
+                name="price"
+                inputMode="decimal"
+                value={values.price}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, price: event.target.value }))
+                }
+                onBlur={handlePriceBlur}
+                placeholder={itemCopy.pricePlaceholder}
+                aria-invalid={errors.price ? true : undefined}
+                aria-describedby={errors.price ? "item-price-error" : undefined}
+                className="min-h-12 min-w-0 flex-1 bg-transparent text-base outline-none"
+              />
+            </div>
+            <p className="text-[11.5px] leading-[1.35] text-[var(--maed-muted)]">
+              {itemCopy.priceHelper}
+            </p>
+            {errors.price ? (
+              <span
+                id="item-price-error"
+                className="flex items-start gap-1.5 text-[12.5px] leading-[1.35] text-[var(--maed-danger)]"
+              >
+                <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden />
+                {errors.price}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mb-5 flex flex-col gap-2">
+            <span className="text-[13px] font-semibold">
+              {itemCopy.tagsLabel}{" "}
+              <span className="font-normal text-[var(--maed-muted)]">
+                {itemCopy.optional}
+              </span>
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {ITEM_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  aria-pressed={values.tags.includes(tag)}
+                  onClick={() => toggleTag(tag)}
+                  className={`min-h-10 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors ${
+                    values.tags.includes(tag)
+                      ? "border-[var(--maed-accent)] bg-[var(--maed-accent-light)] text-[var(--maed-accent-dark)]"
+                      : "border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)]"
+                  }`}
+                >
+                  {tagLabel(tag)}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11.5px] leading-[1.35] text-[var(--maed-muted)]">
+              {itemCopy.tagsHelper}
+            </p>
+          </div>
+
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[var(--maed-border)] bg-[var(--maed-surface)] px-3.5 py-3">
+            <div className="min-w-0 flex-1">
+              <strong className="text-[13.5px]">{itemCopy.availableLabel}</strong>
+              <p className="text-[11.5px] leading-[1.35] text-[var(--maed-muted)]">
+                {itemCopy.availableHelper}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={values.isAvailable}
+              aria-label={itemCopy.availableLabel}
+              onClick={handleAvailabilityToggle}
+              disabled={busyInstant}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+                values.isAvailable
+                  ? "bg-[var(--maed-live-solid)]"
+                  : "bg-[var(--maed-border-strong)]"
+              }`}
+            >
+              <span
+                className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition-all ${
+                  values.isAvailable ? "left-6" : "left-1"
+                }`}
+              />
+            </button>
+          </div>
+
+          {mode === "edit" && initial.id ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className={`${ghostButton} w-full text-[var(--maed-danger)]`}
+            >
+              <Trash2 className="size-[17px]" aria-hidden />
+              {itemCopy.deleteAction}
+            </button>
+          ) : null}
+        </div>
+
+        <footer className="sticky bottom-0 border-t border-[var(--maed-border)] bg-[var(--maed-paper)] px-1 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+          <button
+            type="submit"
+            disabled={saving || uploadInProgress || busyInstant}
+            className={`${primaryButton} w-full`}
+          >
+            {saving ? (
+              <>
+                <span
+                  className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+                  aria-hidden
+                />
+                {itemCopy.saving}
+              </>
+            ) : published ? (
+              itemCopy.saveLive
+            ) : (
+              itemCopy.saveAction
+            )}
+          </button>
+        </footer>
+      </form>
+
+      {toast ? (
+        <DashboardToast message={toast.message} error={toast.error} />
+      ) : null}
+
+      {(confirmDiscard || confirmDelete) && (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center">
+          <button
+            type="button"
+            aria-label="Close"
+            tabIndex={-1}
+            onClick={() => {
+              setConfirmDiscard(false);
+              setConfirmDelete(false);
+            }}
+            className="absolute inset-0 bg-[rgba(31,26,23,0.46)] backdrop-blur-[2px]"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              confirmDiscard ? itemCopy.discardTitle : itemCopy.deleteTitle(values.name)
+            }
+            className="maed-sheet-in relative w-full max-w-lg rounded-t-[22px] bg-[var(--maed-paper)] px-5 pt-4 pb-[calc(18px+env(safe-area-inset-bottom))] shadow-[0_-16px_50px_rgba(0,0,0,0.24)]"
+          >
+            {confirmDiscard ? (
+              <>
+                <h2 className="mb-1 font-[family-name:var(--font-display)] text-[23px] font-semibold">
+                  {itemCopy.discardTitle}
+                </h2>
+                <p className="text-[12.5px] leading-[1.45] text-[var(--maed-muted)]">
+                  {itemCopy.discardBody(values.name)}
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDiscard(false)}
+                    className={`${ghostButton} flex-1`}
+                  >
+                    {itemCopy.keepEditing}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={navigateToCategory}
+                    className={`${dangerButton} flex-1`}
+                  >
+                    {itemCopy.discardAction}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="mb-1 font-[family-name:var(--font-display)] text-[23px] font-semibold">
+                  {itemCopy.deleteTitle(values.name)}
+                </h2>
+                <p className="text-[12.5px] leading-[1.45] text-[var(--maed-muted)]">
+                  {itemCopy.deleteBody(published)}
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className={`${secondaryButton} flex-1`}
+                  >
+                    {itemCopy.cancel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className={`${dangerButton} flex-1`}
+                  >
+                    {deleting ? (
+                      <span
+                        className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent"
+                        aria-hidden
+                      />
+                    ) : null}
+                    {itemCopy.deleteAction}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
