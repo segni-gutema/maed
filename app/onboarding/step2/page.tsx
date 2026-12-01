@@ -15,5 +15,15 @@ export default async function OnboardingStep2Page() {
   if (!session) redirect("/sign-in");
   const owned = await getOwnedVenue(session.user.id);
   if (!owned) redirect("/onboarding/step1");
-  return <OnboardingStep2Form />;
+  return (
+    <OnboardingStep2Form
+      initial={{
+        logoUrl: owned.logoUrl,
+        coverUrl: owned.coverUrl,
+        address: owned.address ?? "",
+        phone: owned.phone ?? "",
+        instagram: owned.instagram ?? "",
+      }}
+    />
+  );
 }
