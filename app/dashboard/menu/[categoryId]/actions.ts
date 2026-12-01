@@ -328,6 +328,9 @@ export async function setItemAvailabilityAction(
   const venue = await getOwnedVenue(session.user.id);
   if (!venue) return { ok: false, error: itemCopy.savingError };
 
+  const parsed = z.boolean().safeParse(isAvailable);
+  if (!parsed.success) return { ok: false, error: itemCopy.savingError };
+
   const owned = await findOwnedItem(itemId, venue.id);
   if (!owned) return { ok: false, error: itemCopy.savingError };
 
@@ -335,7 +338,7 @@ export async function setItemAvailabilityAction(
     await db.transaction(async (tx) => {
       await tx
         .update(item)
-        .set({ isAvailable })
+        .set({ isAvailable: parsed.data })
         .where(and(eq(item.id, owned.id), eq(item.categoryId, owned.categoryId)));
       await touchVenue(venue.id, tx);
     });

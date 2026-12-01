@@ -91,7 +91,7 @@ test("published menu renders all content and stays indexable", async ({
   await expect(page.getByText("Vegetarian")).toBeVisible();
   await expect(page.getByText("Spicy")).toBeVisible();
   await expect(page.getByText("Gluten-free")).toBeVisible();
-  await expect(page.getByText("Sold Out")).toBeVisible();
+  await expect(page.getByText("Sold out")).toBeVisible();
   await expect(page.getByText(/^Updated /)).toBeVisible();
   await expect(page.getByText("Powered by maed")).toBeVisible();
   await expect(page.getByRole("link", { name: "Breakfast" })).toBeVisible();

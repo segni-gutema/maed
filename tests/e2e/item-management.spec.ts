@@ -312,6 +312,120 @@ test("dirty edits prompt on back and close, while instant fields do not", async 
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("price and availability save instantly from the item list", async ({
+  page,
+  context,
+}) => {
+  const { owner, venue } = await createOwnerWithVenue({
+    venue: { slug: uniqueSlug("item-inline"), published: true },
+  });
+  const categoryId = await createCategory(venue.id, "Mains");
+  await insertItem({
+    categoryId,
+    name: "Kitfo",
+    priceSantim: 45_050,
+    sortOrder: 0,
+  });
+  await signInAs(context, owner);
+
+  await openCategory(page, categoryId);
+
+  const before = await ageVenue(venue.id);
+  await page.getByRole("button", { name: "Edit price for Kitfo" }).click();
+  const priceInput = page.getByLabel("Price for Kitfo");
+  await expect(priceInput).toHaveValue("450.5");
+  await priceInput.fill("475.25");
+  await priceInput.press("Enter");
+
+  await expect(page.getByText("ETB 475.25")).toBeVisible();
+  await expect(
+    page.getByText("Price updated — live", { exact: true }),
+  ).toBeVisible();
+  const [priced] = await readItems(categoryId);
+  expect(priced.price_santim).toBe(47_525);
+  expect((await venueUpdatedAt(venue.id)).getTime()).toBeGreaterThan(
+    before.getTime(),
+  );
+
+  // Invalid input keeps the field open with the approved inline error.
+  await page.getByRole("button", { name: "Edit price for Kitfo" }).click();
+  await page.getByLabel("Price for Kitfo").fill("abc");
+  await page.getByLabel("Price for Kitfo").press("Enter");
+  await expect(
+    page.getByText("Use a number like 240 or 240.50."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Price for Kitfo")).toHaveValue("abc");
+  expect((await readItems(categoryId))[0].price_santim).toBe(47_525);
+  await page.getByLabel("Price for Kitfo").press("Escape");
+
+  // Availability saves instantly and keeps the dish on the public menu.
+  await page.getByRole("switch", { name: "Mark Kitfo sold out" }).click();
+  await expect(page.getByText("Marked sold out")).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "Mark Kitfo available" }),
+  ).toHaveAttribute("aria-checked", "false");
+  expect((await readItems(categoryId))[0].is_available).toBe(false);
+
+  await page.goto(`/m/${venue.slug}`);
+  await expect(page.getByText("Kitfo")).toBeVisible();
+  await expect(page.getByText("Sold out")).toBeVisible();
+  await expect(page.getByText("ETB 475.25")).toBeVisible();
+
+  await openCategory(page, categoryId);
+  await page.getByRole("switch", { name: "Mark Kitfo available" }).click();
+  await expect(page.getByText("Marked available")).toBeVisible();
+  expect((await readItems(categoryId))[0].is_available).toBe(true);
+});
+
+test("failed inline saves roll back the optimistic list", async ({
+  page,
+  context,
+}) => {
+  const { owner, venue } = await createOwnerWithVenue({
+    venue: { slug: uniqueSlug("item-inline-error") },
+  });
+  const categoryId = await createCategory(venue.id, "Mains");
+  await insertItem({
+    categoryId,
+    name: "Kitfo",
+    priceSantim: 45_050,
+    sortOrder: 0,
+  });
+  await signInAs(context, owner);
+
+  await openCategory(page, categoryId);
+
+  const block = async (route: import("@playwright/test").Route) => {
+    if (route.request().method() === "POST") {
+      // Hold the request briefly so the optimistic UI is observable.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await route.abort("failed");
+      return;
+    }
+    await route.continue();
+  };
+  await page.route("**/dashboard/menu/**", block);
+
+  await page.getByRole("switch", { name: "Mark Kitfo sold out" }).click();
+  await expect(
+    page.getByText("Couldn't save. Check your connection and try again."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "Mark Kitfo sold out" }),
+  ).toHaveAttribute("aria-checked", "true");
+
+  await page.getByRole("button", { name: "Edit price for Kitfo" }).click();
+  await page.getByLabel("Price for Kitfo").fill("500");
+  await page.getByLabel("Price for Kitfo").press("Enter");
+  await expect(page.getByText("ETB 500", { exact: true })).toBeVisible();
+  await expect(page.getByText("ETB 500", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("ETB 450.5", { exact: true })).toBeVisible();
+
+  const [after] = await readItems(categoryId);
+  expect(after.price_santim).toBe(45_050);
+  expect(after.is_available).toBe(true);
+});
+
 test("deleting an item confirms and invalidates the public menu", async ({
   page,
   context,
