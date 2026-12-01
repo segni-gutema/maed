@@ -1,14 +1,26 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import db from "@/app/db";
-import { venue } from "@/app/db/schema";
+import { category, item, venue } from "@/app/db/schema";
 import { getOwnedVenue, requireSession } from "@/app/lib/guards";
-import { redirect } from "next/navigation";
 import { readUtmAttribution, scheduleFunnelEvent } from "@/app/lib/funnel";
+import { revalidateVenue } from "@/app/lib/public-menu/actions";
 import { checkSlugAvailability } from "@/app/lib/slug-availability";
-import { authErrorCopy, slugCopy, venueNameCopy } from "@/lib/copy";
+import {
+  authErrorCopy,
+  categoryCopy,
+  itemCopy,
+  slugCopy,
+  venueNameCopy,
+} from "@/lib/copy";
+import { categoryNameError, normalizeCategoryName } from "@/lib/category";
+import {
+  itemNameError,
+  normalizeItemName,
+  parseItemPrice,
+} from "@/lib/item";
 import { normalizeSlug, normalizeVenueName, validateVenueName } from "@/lib/slug";
 import { touchVenue } from "@/app/db";
 
@@ -206,5 +218,138 @@ export async function updateVenueBrandingAction(
   } catch (error) {
     console.error("[onboarding] failed to update venue branding", error);
     return { ok: false, error: authErrorCopy.generic };
+  }
+}
+
+const firstSetupInputSchema = z.object({
+  categoryName: z.string(),
+  itemName: z.string(),
+  price: z.string(),
+});
+
+export type FirstSetupField = "category" | "item" | "price" | "form";
+
+export type FirstSetupResult =
+  | { ok: true; categoryId: string; itemId: string }
+  | { ok: false; error: string; field?: FirstSetupField };
+
+/**
+ * Step 3 creates the first category and its first item in one transaction so
+ * the dashboard never shows a category that the owner did not finish adding.
+ * No funnel event is written: the four approved events are the only ones.
+ */
+export async function createFirstCategoryAndItemAction(
+  input: unknown,
+): Promise<FirstSetupResult> {
+  const session = await requireSession("/onboarding/step3");
+  const owned = await getOwnedVenue(session.user.id);
+  if (!owned) return { ok: false, error: authErrorCopy.generic };
+
+  const parsed = firstSetupInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: authErrorCopy.generic, field: "form" };
+  }
+
+  const categoryName = normalizeCategoryName(parsed.data.categoryName);
+  const categoryIssue = categoryNameError(categoryName);
+  if (categoryIssue) {
+    return {
+      ok: false,
+      error: categoryCopy.name[categoryIssue],
+      field: "category",
+    };
+  }
+
+  const itemName = normalizeItemName(parsed.data.itemName);
+  const itemIssue = itemNameError(itemName);
+  if (itemIssue) {
+    return {
+      ok: false,
+      error: itemCopy.name[itemIssue],
+      field: "item",
+    };
+  }
+
+  const price = parseItemPrice(parsed.data.price);
+  if (!price.ok) {
+    return { ok: false, error: price.message, field: "price" };
+  }
+
+  const [duplicateCategory] = await db
+    .select({ id: category.id })
+    .from(category)
+    .where(
+      and(
+        eq(category.venueId, owned.id),
+        sql`lower(${category.name}) = lower(${categoryName})`,
+      ),
+    )
+    .limit(1);
+  if (duplicateCategory) {
+    return {
+      ok: false,
+      error: categoryCopy.name.duplicate,
+      field: "category",
+    };
+  }
+
+  let stage: "category" | "item" = "category";
+  try {
+    const created = await db.transaction(async (tx) => {
+      const [categoryRow] = await tx
+        .insert(category)
+        .values({
+          venueId: owned.id,
+          name: categoryName,
+          description: null,
+          sortOrder: 0,
+        })
+        .returning({ id: category.id });
+
+      if (!categoryRow) throw new Error("Category insert returned no row");
+      stage = "item";
+
+      const [itemRow] = await tx
+        .insert(item)
+        .values({
+          categoryId: categoryRow.id,
+          name: itemName,
+          description: null,
+          priceSantim: price.santim,
+          isAvailable: true,
+          tags: [],
+          sortOrder: 0,
+        })
+        .returning({ id: item.id });
+
+      if (!itemRow) throw new Error("Item insert returned no row");
+
+      await touchVenue(owned.id, tx);
+      return { categoryId: categoryRow.id, itemId: itemRow.id };
+    });
+
+    try {
+      await revalidateVenue(owned.id);
+    } catch (error) {
+      console.error("[onboarding] failed to revalidate venue", error);
+    }
+
+    return { ok: true, ...created };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return stage === "category"
+        ? {
+            ok: false,
+            error: categoryCopy.name.duplicate,
+            field: "category",
+          }
+        : {
+            ok: false,
+            error: itemCopy.name.duplicate,
+            field: "item",
+          };
+    }
+    console.error("[onboarding] failed to create first category and item", error);
+    return { ok: false, error: authErrorCopy.generic, field: "form" };
   }
 }

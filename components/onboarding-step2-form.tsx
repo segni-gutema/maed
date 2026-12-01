@@ -34,21 +34,45 @@ const EMPTY_IMAGE: ImageUploadState = {
   error: null,
 };
 
-export function OnboardingStep2Form() {
+type Step2Initial = {
+  logoUrl: string | null;
+  coverUrl: string | null;
+  address: string;
+  phone: string;
+  instagram: string;
+};
+
+function savedImage(url: string | null): ImageUploadState {
+  if (!url) return EMPTY_IMAGE;
+  return {
+    file: null,
+    url,
+    preview: url,
+    status: "idle",
+    progress: 100,
+    error: null,
+  };
+}
+
+export function OnboardingStep2Form({ initial }: { initial: Step2Initial }) {
   const router = useRouter();
-  const [logo, setLogo] = useState<ImageUploadState>(EMPTY_IMAGE);
-  const [cover, setCover] = useState<ImageUploadState>(EMPTY_IMAGE);
-  const [address, setAddress] = useState("");
-  const [phone, setPhone] = useState("");
-  const [instagram, setInstagram] = useState("");
+  const [logo, setLogo] = useState<ImageUploadState>(() =>
+    savedImage(initial.logoUrl),
+  );
+  const [cover, setCover] = useState<ImageUploadState>(() =>
+    savedImage(initial.coverUrl),
+  );
+  const [address, setAddress] = useState(initial.address);
+  const [phone, setPhone] = useState(initial.phone);
+  const [instagram, setInstagram] = useState(initial.instagram);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Revoke object URLs when they are replaced or the component unmounts.
   useEffect(
     () => () => {
-      if (logo.preview) URL.revokeObjectURL(logo.preview);
-      if (cover.preview) URL.revokeObjectURL(cover.preview);
+      if (logo.preview?.startsWith("blob:")) URL.revokeObjectURL(logo.preview);
+      if (cover.preview?.startsWith("blob:")) URL.revokeObjectURL(cover.preview);
     },
     [logo.preview, cover.preview],
   );
