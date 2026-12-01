@@ -126,11 +126,19 @@ function MenuFooter({ updatedAt }: { updatedAt: Date }) {
   );
 }
 
-function CategoryChips({ categories }: { categories: PublicMenuCategory[] }) {
+function CategoryChips({
+  categories,
+  preview,
+}: {
+  categories: PublicMenuCategory[];
+  preview?: boolean;
+}) {
   return (
     <nav
       aria-label="Menu categories"
-      className="sticky top-0 z-20 mt-6 border-y border-[var(--maed-border)] bg-paper/95 backdrop-blur"
+      className={`sticky z-20 mt-6 border-y border-[var(--maed-border)] bg-paper/95 backdrop-blur ${
+        preview ? "top-12" : "top-0"
+      }`}
     >
       <ul className="flex flex-wrap gap-2 px-4 py-2">
         {categories.map((category) => (
@@ -206,12 +214,18 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
   );
 }
 
-export function PublicMenu({ menu }: { menu: PublicMenu }) {
+export function PublicMenu({
+  menu,
+  preview = false,
+}: {
+  menu: PublicMenu;
+  preview?: boolean;
+}) {
   return (
     <div className="min-h-dvh bg-paper">
       <main className="mx-auto w-full max-w-[720px] pb-2">
         <MenuHeader menu={menu} />
-        <CategoryChips categories={menu.categories} />
+        <CategoryChips categories={menu.categories} preview={preview} />
 
         {menu.categories.map((category) => (
           <section
