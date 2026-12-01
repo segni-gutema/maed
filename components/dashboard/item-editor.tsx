@@ -22,6 +22,11 @@ import {
 } from "@/components/dashboard/flash-toast";
 import { itemCopy } from "@/lib/copy";
 import {
+  compressImageFile,
+  uploadImageFile,
+  validateImageFile,
+} from "@/lib/image";
+import {
   formatPriceInput,
   ITEM_DESCRIPTION_MAX,
   ITEM_TAGS,
@@ -30,7 +35,10 @@ import {
   normalizeItemName,
   parseItemPrice,
 } from "@/lib/item";
-import { useItemUploadInProgress } from "@/lib/item-upload";
+import {
+  setItemUploadInProgress,
+  useItemUploadInProgress,
+} from "@/lib/item-upload";
 import { tagLabel } from "@/app/lib/public-menu/format";
 
 export type ItemEditorInitial = {
@@ -65,6 +73,18 @@ type FieldErrors = {
   form?: string;
 };
 
+type PhotoStatus = "idle" | "compressing" | "uploading" | "error";
+
+type PhotoState = {
+  /** Object URL while compressing, public URL after upload, or saved URL. */
+  preview: string | null;
+  status: PhotoStatus;
+  progress: number;
+  error: string | null;
+  /** The compressed file kept for a retry after a failed upload. */
+  retryFile: File | null;
+};
+
 // A saved/discarded editor can still be restored from the Router cache when
 // the owner presses Back. This short-lived marker keeps that stale draft from
 // arming the discard guard again.
@@ -87,6 +107,12 @@ function sameTags(a: readonly ItemTagValue[], b: readonly ItemTagValue[]): boole
   return a.length === b.length && a.every((tag, index) => tag === b[index]);
 }
 
+function photoProgressLabel(status: PhotoStatus): string {
+  return status === "compressing"
+    ? itemCopy.photoPreparing
+    : itemCopy.photoUploading;
+}
+
 export function ItemEditor({ mode, categoryId, published, initial }: Props) {
   const [values, setValues] = useState<Values>({ ...initial });
   const [savedValues, setSavedValues] = useState<Values>({ ...initial });
@@ -102,6 +128,20 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
   const uploadInProgress = useItemUploadInProgress();
   const leavingRef = useRef(false);
   const retryRef = useRef<(() => void) | null>(null);
+  const [photo, setPhoto] = useState<PhotoState>({
+    preview: initial.photoUrl,
+    status: "idle",
+    progress: 0,
+    error: null,
+    retryFile: null,
+  });
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const photoPreviewRef = useRef<string | null>(null);
+  const photoRequestRef = useRef(0);
+  const photoUrlRef = useRef(values.photoUrl);
+  photoUrlRef.current = values.photoUrl;
+  const photoBusy =
+    photo.status === "compressing" || photo.status === "uploading";
 
   const categoryHref = `/dashboard/menu/${categoryId}`;
   const editorHref = initial.id
@@ -114,6 +154,139 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     !sameTags(values.tags, savedValues.tags);
   const isDirtyRef = useRef(isDirty);
   isDirtyRef.current = isDirty;
+
+  // Object URLs are only valid for this mount; release them on unmount.
+  useEffect(
+    () => () => {
+      photoRequestRef.current += 1;
+      if (photoPreviewRef.current) URL.revokeObjectURL(photoPreviewRef.current);
+      setItemUploadInProgress(false);
+    },
+    [],
+  );
+
+  function replacePhotoPreview(next: string | null) {
+    const previous = photoPreviewRef.current;
+    if (previous && previous !== next) URL.revokeObjectURL(previous);
+    photoPreviewRef.current = next?.startsWith("blob:") ? next : null;
+    setPhoto((current) => ({ ...current, preview: next }));
+  }
+
+  async function uploadPhoto(file: File, requestId: number) {
+    setPhoto((current) => ({
+      ...current,
+      status: "uploading",
+      progress: 0,
+      error: null,
+      retryFile: file,
+    }));
+    setItemUploadInProgress(true);
+
+    try {
+      const url = await uploadImageFile(file, {
+        field: "item-photo",
+        onProgress: (percent) => {
+          if (photoRequestRef.current !== requestId) return;
+          setPhoto((current) => ({ ...current, progress: percent }));
+        },
+      });
+      if (photoRequestRef.current !== requestId) return;
+
+      setValues((current) => ({ ...current, photoUrl: url }));
+      replacePhotoPreview(url);
+      setPhoto((current) => ({
+        ...current,
+        status: "idle",
+        progress: 100,
+        error: null,
+        retryFile: null,
+      }));
+    } catch {
+      if (photoRequestRef.current !== requestId) return;
+
+      // Keep the last saved photo visible: a failed upload must never look
+      // like the new photo will be saved.
+      replacePhotoPreview(photoUrlRef.current);
+      setPhoto((current) => ({
+        ...current,
+        status: "error",
+        progress: 0,
+        error: itemCopy.photoUploadError,
+        retryFile: file,
+      }));
+    } finally {
+      if (photoRequestRef.current === requestId) {
+        setItemUploadInProgress(false);
+      }
+    }
+  }
+
+  function handlePhotoSelect(rawFile: File) {
+    const requestId = ++photoRequestRef.current;
+    const validation = validateImageFile(rawFile);
+    if (!validation.ok) {
+      setItemUploadInProgress(false);
+      replacePhotoPreview(photoUrlRef.current);
+      setPhoto((current) => ({
+        ...current,
+        status: "error",
+        progress: 0,
+        error: validation.message,
+        retryFile: null,
+      }));
+      return;
+    }
+
+    setPhoto((current) => ({
+      ...current,
+      status: "compressing",
+      progress: 0,
+      error: null,
+      retryFile: null,
+    }));
+    setItemUploadInProgress(true);
+
+    void compressImageFile(rawFile)
+      .then((compressed) => {
+        if (photoRequestRef.current !== requestId) return;
+        replacePhotoPreview(URL.createObjectURL(compressed));
+        void uploadPhoto(compressed, requestId);
+      })
+      .catch(() => {
+        if (photoRequestRef.current !== requestId) return;
+        replacePhotoPreview(photoUrlRef.current);
+        setPhoto((current) => ({
+          ...current,
+          status: "error",
+          progress: 0,
+          error: itemCopy.photoProcessError,
+          retryFile: null,
+        }));
+        setItemUploadInProgress(false);
+      });
+  }
+
+  function retryPhotoUpload() {
+    const file = photo.retryFile;
+    if (!file) return;
+    const requestId = ++photoRequestRef.current;
+    void uploadPhoto(file, requestId);
+  }
+
+  function removePhoto() {
+    ++photoRequestRef.current;
+    setItemUploadInProgress(false);
+    replacePhotoPreview(null);
+    setPhoto({
+      preview: null,
+      status: "idle",
+      progress: 0,
+      error: null,
+      retryFile: null,
+    });
+    setValues((current) => ({ ...current, photoUrl: null }));
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  }
 
   useEffect(() => {
     if (!toast) return;
@@ -198,7 +371,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
 
   function requestClose() {
     if (saving || deleting || busyInstant) return;
-    if (uploadInProgress) {
+    if (uploadInProgress || photoBusy) {
       showToast(itemCopy.uploadInProgress, true);
       return;
     }
@@ -329,7 +502,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
 
   async function saveDraft() {
     if (saving) return;
-    if (uploadInProgress) {
+    if (uploadInProgress || photoBusy) {
       showToast(itemCopy.uploadInProgress, true);
       return;
     }
@@ -448,29 +621,101 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
           ) : null}
 
           <div className="mb-5">
-            <button
-              type="button"
-              disabled
-              aria-label={values.photoUrl ? itemCopy.photoChange : itemCopy.photoAdd}
-              className="flex min-h-[136px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-[var(--maed-border-strong)] bg-[var(--maed-paper-dark)] text-[var(--maed-muted)]"
-            >
-              {values.photoUrl ? (
-                <Image
-                  src={values.photoUrl}
-                  alt=""
-                  width={72}
-                  height={72}
-                  unoptimized
-                  className="size-[72px] rounded-xl object-cover"
-                />
-              ) : (
-                <Camera className="size-[25px]" aria-hidden />
-              )}
-              <span className="text-[13.5px] font-semibold text-[var(--maed-coffee)]">
-                {values.photoUrl ? itemCopy.photoChange : itemCopy.photoAdd}
-              </span>
-              <span className="text-[11.5px]">{itemCopy.photoHelper}</span>
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                disabled={photoBusy}
+                aria-label={photo.preview ? itemCopy.photoChange : itemCopy.photoAdd}
+                className="flex min-h-[136px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-[var(--maed-border-strong)] bg-[var(--maed-paper-dark)] text-[var(--maed-muted)] transition-colors hover:border-[var(--maed-accent)] disabled:cursor-wait"
+              >
+                {photo.preview ? (
+                  <Image
+                    src={photo.preview}
+                    alt=""
+                    width={72}
+                    height={72}
+                    unoptimized
+                    className="size-[72px] rounded-xl object-cover"
+                  />
+                ) : (
+                  <Camera className="size-[25px]" aria-hidden />
+                )}
+                <span className="text-[13.5px] font-semibold text-[var(--maed-coffee)]">
+                  {photoBusy
+                    ? photoProgressLabel(photo.status)
+                    : photo.preview
+                      ? itemCopy.photoChange
+                      : itemCopy.photoAdd}
+                </span>
+                <span className="text-[11.5px]">{itemCopy.photoHelper}</span>
+              </button>
+              {photo.preview && !photoBusy ? (
+                <button
+                  type="button"
+                  onClick={removePhoto}
+                  aria-label={itemCopy.photoRemove}
+                  className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-[var(--maed-surface)] text-[var(--maed-danger)] shadow-sm ring-1 ring-[var(--maed-border)] hover:bg-[var(--maed-danger-bg)]"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              ) : null}
+            </div>
+            <input
+              ref={photoInputRef}
+              id="item-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              aria-label="Dish photo"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) handlePhotoSelect(file);
+              }}
+            />
+            {photoBusy ? (
+              <div className="mt-2">
+                <div className="mb-1 flex justify-between text-[11.5px] text-[var(--maed-muted)]">
+                  <span>
+                    {photoProgressLabel(photo.status)}
+                  </span>
+                  {photo.status === "uploading" ? (
+                    <span>{photo.progress}%</span>
+                  ) : null}
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--maed-border)]">
+                  <div
+                    className={`h-2 rounded-full bg-[var(--maed-accent)] transition-all ${
+                      photo.status === "compressing" ? "w-1/3 animate-pulse" : ""
+                    }`}
+                    style={
+                      photo.status === "uploading"
+                        ? { width: `${photo.progress}%` }
+                        : undefined
+                    }
+                  />
+                </div>
+              </div>
+            ) : null}
+            {photo.error ? (
+              <div
+                role="alert"
+                className="mt-2 flex items-start gap-1.5 text-[12.5px] leading-[1.35] text-[var(--maed-danger)]"
+              >
+                <AlertCircle className="mt-px size-3.5 shrink-0" aria-hidden />
+                <span>{photo.error}</span>
+                {photo.retryFile ? (
+                  <button
+                    type="button"
+                    onClick={retryPhotoUpload}
+                    className="ml-auto font-bold underline underline-offset-2"
+                  >
+                    {itemCopy.retry}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div className="mb-4 flex flex-col gap-1.5">
@@ -644,7 +889,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
         <footer className="sticky bottom-0 border-t border-[var(--maed-border)] bg-[var(--maed-paper)] px-1 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
           <button
             type="submit"
-            disabled={saving || uploadInProgress || busyInstant}
+            disabled={saving || uploadInProgress || photoBusy || busyInstant}
             className={`${primaryButton} w-full`}
           >
             {saving ? (

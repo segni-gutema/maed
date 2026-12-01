@@ -52,10 +52,14 @@ export async function uploadPublicBlob(
 }
 
 /**
- * Best-effort cleanup. The E2E stub accepts and ignores every URL.
+ * Best-effort cleanup. The E2E stub records deletions in the server log so
+ * tests can prove `del()` is attempted without touching the production store.
  */
 export async function deletePublicBlobs(urls: string | string[]): Promise<void> {
   if (isBlobStubbed()) {
+    for (const url of Array.isArray(urls) ? urls : [urls]) {
+      console.info(`[blob-stub] delete ${url}`);
+    }
     return;
   }
 

@@ -67,7 +67,9 @@ The E2E process never receives real Blob credentials. The runner strips
 
 - `uploadPublicBlob()` returns a deterministic URL under the app origin:
   `${BETTER_AUTH_URL}/__e2e__/blob/<pathname>`;
-- `deletePublicBlobs()` is a no-op;
+- `deletePublicBlobs()` makes no network call; it records each attempted
+  deletion in the server log (`[blob-stub] delete <url>`) so tests can assert
+  best-effort cleanup;
 - `checkBlobStore()` makes `/api/health` report `blob: "ok"` without a network
   call.
 

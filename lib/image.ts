@@ -249,9 +249,14 @@ export async function compressImageFile(
   });
 }
 
+/** The closed set of image slots the shared upload endpoint accepts. */
+export type ImageUploadField = "image" | "logo" | "cover" | "item-photo";
+
 export type UploadProgressOptions = {
   /** Upload endpoint. Defaults to `/api/onboarding/upload`. */
   url?: string;
+  /** Logical image slot used in the Blob path. */
+  field?: ImageUploadField;
   /** Called with an integer 0–100 as bytes are transmitted. */
   onProgress?: (percent: number) => void;
 };
@@ -275,6 +280,9 @@ export function uploadImageFile(
     const xhr = new XMLHttpRequest();
     const formData = new FormData();
     formData.append("file", file);
+    if (options.field) {
+      formData.append("field", options.field);
+    }
     xhr.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable && options.onProgress) {
         options.onProgress(Math.round((event.loaded / event.total) * 100));
