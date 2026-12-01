@@ -204,7 +204,7 @@ export function MenuItems({ categoryId, categoryName, published, items }: Props)
                         width={54}
                         height={54}
                         unoptimized
-                        className="size-full object-cover"
+                        className="aspect-square size-full object-cover"
                       />
                     ) : (
                       row.name.slice(0, 1).toUpperCase()

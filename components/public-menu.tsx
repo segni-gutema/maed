@@ -158,7 +158,7 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
           width={96}
           height={96}
           sizes="96px"
-          className="h-24 w-24 shrink-0 rounded-xl border border-[var(--maed-border)] object-cover"
+          className="aspect-square h-24 w-24 shrink-0 rounded-xl border border-[var(--maed-border)] object-cover"
         />
       )}
 
