@@ -180,7 +180,7 @@ test("a fresh seed publishes the demo venue and renders its menu", async ({
   for (const tag of EXPECTED_TAGS) {
     await expect(page.getByText(tag, { exact: true }).first()).toBeVisible();
   }
-  await expect(page.getByText("Sold Out")).toBeVisible();
+  await expect(page.getByText("Sold out")).toBeVisible();
   await expect(page.getByText("ETB 180", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Powered by maed")).toBeVisible();
 

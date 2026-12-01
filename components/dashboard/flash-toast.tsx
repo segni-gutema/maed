@@ -37,12 +37,13 @@ function getServerSnapshot(): null {
 }
 
 export function flashDashboardToast(next: string): void {
-  message = next;
-  initialized = true;
+  // The message belongs to the page we are navigating to. Do not emit it to
+  // the current page: its mounted toast would consume the sessionStorage entry
+  // before the navigation lands, and the next page would never see it. Callers
+  // must follow with a hard navigation (window.location.replace).
   if (typeof window !== "undefined") {
     window.sessionStorage.setItem(FLASH_KEY, next);
   }
-  emit();
 }
 
 export function DashboardFlashToast() {

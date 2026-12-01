@@ -150,12 +150,7 @@ function CategoryChips({ categories }: { categories: PublicMenuCategory[] }) {
 
 function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
   return (
-    <article
-      className={cn(
-        "flex gap-3 py-4",
-        !item.isAvailable && "text-sold-out",
-      )}
-    >
+    <article className="relative flex gap-3 py-4">
       {item.photoUrl && (
         <Image
           src={item.photoUrl}
@@ -167,22 +162,17 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
         />
       )}
 
-      <div className="min-w-0 flex-1">
+      <div
+        className={cn(
+          "min-w-0 flex-1",
+          !item.isAvailable && "opacity-[0.58]",
+        )}
+      >
         <div className="flex items-start justify-between gap-3">
-          <h3
-            className={cn(
-              "break-words font-heading text-lg leading-snug text-coffee",
-              !item.isAvailable && "text-sold-out",
-            )}
-          >
+          <h3 className="break-words font-heading text-lg leading-snug text-coffee">
             {item.name}
           </h3>
-          <span
-            className={cn(
-              "shrink-0 whitespace-nowrap font-heading text-lg font-semibold text-accent-dark",
-              !item.isAvailable && "text-sold-out",
-            )}
-          >
+          <span className="shrink-0 whitespace-nowrap font-heading text-lg font-semibold text-accent-dark">
             {formatPrice(item.priceSantim)}
           </span>
         </div>
@@ -205,13 +195,13 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
             ))}
           </ul>
         )}
-
-        {!item.isAvailable && (
-          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-sold-out">
-            Sold Out
-          </p>
-        )}
       </div>
+
+      {!item.isAvailable && (
+        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-sold-out bg-paper/90 px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap text-sold-out">
+          Sold out
+        </span>
+      )}
     </article>
   );
 }

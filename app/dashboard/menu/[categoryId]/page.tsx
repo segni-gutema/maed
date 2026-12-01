@@ -82,6 +82,7 @@ export default async function DashboardCategoryPage({
         <MenuItems
           categoryId={categoryRow.id}
           categoryName={categoryRow.name}
+          published={Boolean(venue.publishedAt)}
           items={itemRows}
         />
       </div>

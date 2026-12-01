@@ -112,6 +112,8 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     values.description !== savedValues.description ||
     values.photoUrl !== savedValues.photoUrl ||
     !sameTags(values.tags, savedValues.tags);
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
 
   useEffect(() => {
     if (!toast) return;
@@ -167,13 +169,13 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
       } catch {
         // Storage may be disabled; fall through to the normal guard.
       }
-      if (leavingRef.current || !isDirty) return;
+      if (leavingRef.current || !isDirtyRef.current) return;
       setConfirmDiscard(true);
       window.history.pushState({ maedItemDraftGuard: true }, "", editorHref);
     }
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [isDirty, editorHref, categoryHref]);
+  }, [editorHref, categoryHref]);
 
   function showToast(message: string, error = false) {
     setToast({ message, error });
@@ -232,39 +234,68 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     }));
   }
 
-  async function handlePriceBlur() {
+  async function savePrice(rawPrice: string) {
     if (mode !== "edit" || !initial.id) return;
-    const parsed = parseItemPrice(values.price);
+    const parsed = parseItemPrice(rawPrice);
     if (!parsed.ok) {
       setErrors((current) => ({ ...current, price: parsed.message }));
       showToast(parsed.message, true);
       return;
     }
-    const saved = parseItemPrice(savedValues.price);
-    if (saved.ok && saved.santim === parsed.santim) return;
 
+    const saved = parseItemPrice(savedValues.price);
+    if (saved.ok && saved.santim === parsed.santim) {
+      setValues((current) => ({
+        ...current,
+        price: formatPriceInput(parsed.santim),
+      }));
+      setErrors((current) => ({ ...current, price: undefined }));
+      return;
+    }
+
+    // Optimistic: the field shows the parsed price while the request runs,
+    // then rolls back to the last saved value on failure.
+    const previous = savedValues.price;
+    const normalized = formatPriceInput(parsed.santim);
+    setValues((current) => ({ ...current, price: normalized }));
+    setSavedValues((current) => ({ ...current, price: normalized }));
+    setErrors((current) => ({ ...current, price: undefined, form: undefined }));
     setBusyInstant(true);
+
+    function rollbackPrice() {
+      setValues((current) => ({ ...current, price: previous }));
+      setSavedValues((current) => ({ ...current, price: previous }));
+      retryRef.current = () => {
+        setValues((current) => ({ ...current, price: normalized }));
+        void savePrice(normalized);
+      };
+    }
+
     try {
-      const result = await setItemPriceAction(initial.id, values.price);
+      const result = await setItemPriceAction(initial.id, normalized);
       if (!result.ok) {
-        retryRef.current = () => void handlePriceBlur();
+        rollbackPrice();
         setErrors((current) => ({ ...current, price: result.error, form: result.error }));
         showToast(result.error, true);
         return;
       }
-      const normalized = formatPriceInput(result.santim);
-      setValues((current) => ({ ...current, price: normalized }));
-      setSavedValues((current) => ({ ...current, price: normalized }));
+      const next = formatPriceInput(result.santim);
+      setValues((current) => ({ ...current, price: next }));
+      setSavedValues((current) => ({ ...current, price: next }));
       setErrors((current) => ({ ...current, price: undefined, form: undefined }));
       retryRef.current = null;
       showToast(itemCopy.priceUpdated(published));
     } catch {
-      retryRef.current = () => void handlePriceBlur();
+      rollbackPrice();
       setErrors((current) => ({ ...current, form: itemCopy.savingError }));
       showToast(itemCopy.savingError, true);
     } finally {
       setBusyInstant(false);
     }
+  }
+
+  function handlePriceBlur() {
+    void savePrice(values.price);
   }
 
   async function handleAvailabilityToggle() {
@@ -509,11 +540,18 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
                 id="item-price"
                 name="price"
                 inputMode="decimal"
+                disabled={busyInstant}
                 value={values.price}
                 onChange={(event) =>
                   setValues((current) => ({ ...current, price: event.target.value }))
                 }
                 onBlur={handlePriceBlur}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    handlePriceBlur();
+                  }
+                }}
                 placeholder={itemCopy.pricePlaceholder}
                 aria-invalid={errors.price ? true : undefined}
                 aria-describedby={errors.price ? "item-price-error" : undefined}
