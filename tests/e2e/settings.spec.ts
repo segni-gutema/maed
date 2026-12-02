@@ -199,6 +199,11 @@ test("a Google-only owner sets a password from settings", async ({
   context,
 }) => {
   const { owner } = await createOwnerWithVenue();
+  await query(
+    `insert into "account" (id, account_id, provider_id, user_id, created_at, updated_at)
+     values ($1, $2, 'google', $3, now(), now())`,
+    [randomUUID(), `google-${owner.id}`, owner.id],
+  );
   await signInAs(context, owner);
 
   await page.goto("/dashboard/settings");
@@ -212,12 +217,13 @@ test("a Google-only owner sets a password from settings", async ({
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page.getByRole("status")).toHaveText("Password set");
 
-  const [account] = await query<{ provider_id: string; password: string | null }>(
+  const accounts = await query<{ provider_id: string; password: string | null }>(
     `select provider_id, password from "account" where user_id = $1`,
     [owner.id],
   );
-  expect(account?.provider_id).toBe("credential");
-  expect(account?.password).toBeTruthy();
+  expect(accounts.map((row) => row.provider_id)).toContain("google");
+  const credential = accounts.find((row) => row.provider_id === "credential");
+  expect(credential?.password).toBeTruthy();
 });
 
 test("changing a password rejects a wrong current password, then succeeds", async ({

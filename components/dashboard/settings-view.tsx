@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   ChevronRight,
   Eye,
+  ExternalLink,
   ImagePlus,
   Lock,
   LogOut,
@@ -136,6 +137,15 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
             label={settingsCopy.previewMenu}
             onClick={() => router.push("/dashboard/preview")}
           />
+          <SettingsRow
+            as="a"
+            href={publicUrl}
+            target="_blank"
+            rel="noreferrer"
+            icon={<ExternalLink className="size-[18px]" aria-hidden />}
+            label={settingsCopy.publicLink}
+            value={`${publicHost}/m/${venue.slug}`}
+          />
         </SettingsGroup>
 
         <SettingsGroup title={settingsCopy.accountGroup}>
@@ -214,8 +224,6 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
 
         <p className="mt-[18px] mb-1 text-center text-[11px] leading-[1.5] text-[var(--maed-muted)]">
           {settingsCopy.footerTitle}
-          <br />
-          {settingsCopy.footerVersion}
         </p>
       </div>
 
@@ -438,13 +446,13 @@ function VenueSheet({
     cover.url !== venue.coverUrl;
 
   function requestClose() {
-    if (saving) return;
+    if (saving || isUploading) return;
     if (isDirty) setConfirmDiscard(true);
     else onClose();
   }
 
   function handleClose() {
-    if (saving) return;
+    if (saving || isUploading) return;
     if (confirmDiscard) {
       setConfirmDiscard(false);
       return;
@@ -456,13 +464,12 @@ function VenueSheet({
     const validation = validateImageFile(file);
     const setter = kind === "logo" ? setLogo : setCover;
     if (!validation.ok) {
+      // Keep the saved image so a rejected file cannot clear it on save.
       setter((prev) => ({
         ...prev,
         status: "error",
         error: validation.message,
         file: null,
-        url: null,
-        preview: null,
       }));
       return;
     }
@@ -483,12 +490,12 @@ function VenueSheet({
         });
       })
       .catch(() => {
+        // Drop only the failed candidate; the saved image stays.
         setter((prev) => ({
           ...prev,
           status: "error",
           error: settingsCopy.venueSheet.uploadError,
           file: null,
-          preview: null,
         }));
       });
   }
@@ -624,6 +631,7 @@ function VenueSheet({
             <button
               type="button"
               onClick={onClose}
+              disabled={saving || isUploading}
               className={`${dangerButton} flex-1`}
             >
               {settingsCopy.venueSheet.discardAction}
@@ -758,7 +766,8 @@ function VenueSheet({
               onChange={(value) => setValues({ ...values, instagram: value })}
             />
 
-            {(logo.status === "error" || cover.status === "error") && (
+            {((logo.status === "error" && logo.file) ||
+              (cover.status === "error" && cover.file)) && (
               <button
                 type="button"
                 onClick={() => void attemptSave()}
@@ -773,7 +782,7 @@ function VenueSheet({
             <button
               type="button"
               onClick={requestClose}
-              disabled={saving}
+              disabled={saving || isUploading}
               className={`${secondaryButton} flex-1`}
             >
               {settingsCopy.venueSheet.cancelAction}

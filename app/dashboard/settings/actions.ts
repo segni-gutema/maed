@@ -46,6 +46,16 @@ export type UpdateVenueSettingsResult =
   | { ok: true }
   | { ok: false; error: string; field?: VenueSettingsField };
 
+function isVenueBlob(url: string, venueId: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    return parsed.pathname.includes(`/venues/${venueId}/`);
+  } catch {
+    return false;
+  }
+}
+
 function optionalText(value: string | null | undefined): string | null {
   const trimmed = String(value ?? "").trim();
   return trimmed === "" ? null : trimmed;
@@ -100,6 +110,14 @@ export async function updateVenueSettingsAction(
   const logoUrl = parsed.data.logoUrl?.trim() || null;
   const coverUrl = parsed.data.coverUrl?.trim() || null;
 
+  // The client may only reuse the saved value or point at a blob this venue
+  // uploaded, so a crafted save cannot delete another venue's image.
+  const acceptsImage = (next: string | null, current: string | null) =>
+    next === null || next === current || isVenueBlob(next, owned.id);
+  if (!acceptsImage(logoUrl, owned.logoUrl) || !acceptsImage(coverUrl, owned.coverUrl)) {
+    return { ok: false, error: settingsCopy.venueSheet.saveError, field: "form" };
+  }
+
   try {
     await db.transaction(async (tx) => {
       await tx
@@ -126,8 +144,16 @@ export async function updateVenueSettingsAction(
   }
 
   const replaced = [
-    owned.logoUrl && owned.logoUrl !== logoUrl ? owned.logoUrl : null,
-    owned.coverUrl && owned.coverUrl !== coverUrl ? owned.coverUrl : null,
+    owned.logoUrl &&
+    owned.logoUrl !== logoUrl &&
+    isVenueBlob(owned.logoUrl, owned.id)
+      ? owned.logoUrl
+      : null,
+    owned.coverUrl &&
+    owned.coverUrl !== coverUrl &&
+    isVenueBlob(owned.coverUrl, owned.id)
+      ? owned.coverUrl
+      : null,
   ].filter((url): url is string => Boolean(url));
   if (replaced.length > 0) {
     try {

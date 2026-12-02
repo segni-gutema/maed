@@ -323,6 +323,7 @@ export const settingsCopy = {
   qrReady: "Ready",
   qrPublishFirst: "Publish first",
   previewMenu: "Preview public menu",
+  publicLink: "Public menu link",
   accountGroup: "Account",
   email: "Email",
   changePassword: "Change password",
@@ -340,7 +341,6 @@ export const settingsCopy = {
     "Unpublishing stops printed QR codes from working. Account deletion is manual during the pilot.",
   dangerHelperDraft: "Account deletion is manual during the pilot.",
   footerTitle: "maed pilot · Free during the pilot",
-  footerVersion: "Prototype v0.1 · Not production",
   venueSheet: {
     title: "Venue details",
     helper: "These appear on your public menu.",
