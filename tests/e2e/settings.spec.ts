@@ -228,7 +228,6 @@ test("a Google-only owner sets a password from settings", async ({
 
 test("changing a password rejects a wrong current password, then succeeds", async ({
   page,
-  context,
   request,
 }) => {
   const account = await createPasswordAccount(request);
