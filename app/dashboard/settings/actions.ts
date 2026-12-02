@@ -17,16 +17,22 @@ import {
   slugCopy,
   venueNameCopy,
 } from "@/lib/copy";
-import { normalizeInstagram, PASSWORD_MAX_LENGTH } from "@/lib/settings";
+import {
+  normalizeInstagram,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/settings";
 import {
   normalizeSlug,
   normalizeVenueName,
+  SLUG_MAX_LENGTH,
+  VENUE_NAME_MAX_LENGTH,
   validateVenueName,
 } from "@/lib/slug";
 
 const venueSettingsSchema = z.object({
-  name: z.string().max(200),
-  slug: z.string().max(200),
+  name: z.string().max(VENUE_NAME_MAX_LENGTH),
+  slug: z.string().max(SLUG_MAX_LENGTH),
   logoUrl: z.string().url().nullish(),
   coverUrl: z.string().url().nullish(),
   address: z.string().max(120).nullish(),
@@ -34,7 +40,7 @@ const venueSettingsSchema = z.object({
   instagram: z.string().max(40).nullish(),
 });
 
-export type VenueSettingsField = "name" | "slug" | "logo" | "cover" | "form";
+export type VenueSettingsField = "name" | "slug" | "form";
 
 export type UpdateVenueSettingsResult =
   | { ok: true }
@@ -169,7 +175,7 @@ function passwordError(error: unknown): PasswordResult {
 }
 
 function invalidNewPassword(password: string): PasswordResult | null {
-  if (password.length < 8) {
+  if (password.length < PASSWORD_MIN_LENGTH) {
     return { ok: false, error: settingsCopy.password.tooShort };
   }
   if (password.length > PASSWORD_MAX_LENGTH) {

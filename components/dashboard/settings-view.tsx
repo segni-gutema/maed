@@ -182,7 +182,7 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
         </SettingsGroup>
 
         {venue.published ? (
-          <DangerGroup title={settingsCopy.dangerZone}>
+          <SettingsGroup title={settingsCopy.dangerZone} danger>
             <SettingsRow
               danger
               disabled
@@ -195,16 +195,16 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
               icon={<Trash2 className="size-[18px]" aria-hidden />}
               label={settingsCopy.deleteAccount}
             />
-          </DangerGroup>
+          </SettingsGroup>
         ) : (
-          <DangerGroup title={settingsCopy.pilotGroup} bordered={false}>
+          <SettingsGroup title={settingsCopy.pilotGroup}>
             <SettingsRow
               danger
               disabled
               icon={<Trash2 className="size-[18px]" aria-hidden />}
               label={settingsCopy.deleteAccount}
             />
-          </DangerGroup>
+          </SettingsGroup>
         )}
         <p className="mt-4 mb-1 text-center text-[11px] leading-[1.5] text-[var(--maed-muted)]">
           {venue.published
@@ -251,39 +251,16 @@ function safeHost(url: string): string {
 
 function SettingsGroup({
   title,
+  danger = false,
   children,
 }: {
   title: string;
+  danger?: boolean;
   children: ReactNode;
 }) {
   const id = `settings-${title.toLowerCase().replace(/\s+/g, "-")}`;
   return (
-    <section className="mb-[18px]" aria-labelledby={id}>
-      <h2
-        id={id}
-        className="mb-[7px] ml-0.5 text-[11px] font-semibold tracking-[0.12em] text-[var(--maed-muted)] uppercase"
-      >
-        {title}
-      </h2>
-      <div className="divide-y divide-[var(--maed-border)] overflow-hidden rounded-2xl border border-[var(--maed-border)] bg-[var(--maed-surface)]">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function DangerGroup({
-  title,
-  bordered = true,
-  children,
-}: {
-  title: string;
-  bordered?: boolean;
-  children: ReactNode;
-}) {
-  const id = `settings-${title.toLowerCase().replace(/\s+/g, "-")}`;
-  return (
-    <section className="mb-0 flex flex-col" aria-labelledby={id}>
+    <section className="mb-[18px] flex flex-col" aria-labelledby={id}>
       <h2
         id={id}
         className="mb-[7px] ml-0.5 text-[11px] font-semibold tracking-[0.12em] text-[var(--maed-muted)] uppercase"
@@ -292,7 +269,7 @@ function DangerGroup({
       </h2>
       <div
         className={`divide-y divide-[var(--maed-border)] overflow-hidden rounded-2xl border bg-[var(--maed-surface)] ${
-          bordered ? "border-[#f3c9c4]" : "border-[var(--maed-border)]"
+          danger ? "border-[#f3c9c4]" : "border-[var(--maed-border)]"
         }`}
       >
         {children}
