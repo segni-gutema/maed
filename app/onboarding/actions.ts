@@ -6,7 +6,7 @@ import db from "@/app/db";
 import { category, item, venue } from "@/app/db/schema";
 import { getOwnedVenue, requireSession } from "@/app/lib/guards";
 import { readUtmAttribution, scheduleFunnelEvent } from "@/app/lib/funnel";
-import { revalidateVenue } from "@/app/lib/public-menu/actions";
+import { revalidateVenueSafely } from "@/app/lib/public-menu/actions";
 import { checkSlugAvailability } from "@/app/lib/slug-availability";
 import {
   authErrorCopy,
@@ -126,7 +126,7 @@ export async function updateVenueAction(
     owned.firstPublishedAt &&
     normalizeSlug(requested.data.slug) !== owned.slug
   ) {
-    return { ok: false, error: slugCopy.locked, field: "slug" };
+    return { ok: false, error: slugCopy.lockedError, field: "slug" };
   }
 
   const valid = await validateVenueInput(requested.data, {
@@ -135,10 +135,16 @@ export async function updateVenueAction(
   if (!valid.ok) return { ok: false, error: valid.error, field: valid.field };
 
   try {
-    await db
-      .update(venue)
-      .set({ name: valid.name, slug: valid.slug })
-      .where(and(eq(venue.id, owned.id), eq(venue.ownerId, session.user.id)));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(venue)
+        .set({ name: valid.name, slug: valid.slug })
+        .where(and(eq(venue.id, owned.id), eq(venue.ownerId, session.user.id)));
+      await touchVenue(owned.id, tx);
+    });
+
+    await revalidateVenueSafely(owned.id);
+
     return { ok: true, slug: valid.slug };
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -213,6 +219,8 @@ export async function updateVenueBrandingAction(
         .where(eq(venue.id, owned.id));
       await touchVenue(owned.id, tx);
     });
+
+    await revalidateVenueSafely(owned.id);
 
     return { ok: true };
   } catch (error) {
@@ -328,11 +336,7 @@ export async function createFirstCategoryAndItemAction(
       return { categoryId: categoryRow.id, itemId: itemRow.id };
     });
 
-    try {
-      await revalidateVenue(owned.id);
-    } catch (error) {
-      console.error("[onboarding] failed to revalidate venue", error);
-    }
+    await revalidateVenueSafely(owned.id);
 
     return { ok: true, ...created };
   } catch (error) {

@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import db from "@/app/db";
-import { category, item, venue } from "@/app/db/schema";
+import { category, item, venue, type Venue } from "@/app/db/schema";
 import type { ItemTagValue } from "@/app/db/schema/menu";
 import { visibleCategories } from "./format";
 
@@ -40,7 +40,8 @@ export type PublicMenu = {
   address: string | null;
   phone: string | null;
   instagram: string | null;
-  publishedAt: Date;
+  /** Null only in the owner-facing preview of an unpublished venue. */
+  publishedAt: Date | null;
   updatedAt: Date;
   categories: PublicMenuCategory[];
 };
@@ -89,6 +90,27 @@ async function readPublishedMenu(
   cacheTag(venueTag(venueRow.id));
   cacheTag(`${venueTag(venueRow.id)}:revision:${venueRevision}`);
 
+  return loadMenu(venueRow);
+}
+
+/**
+ * The owner preview read. It is deliberately uncached so an unpublished venue
+ * can be rendered and edits are visible immediately while the owner works.
+ */
+export async function getVenueMenu(venueId: string): Promise<PublicMenu | null> {
+  await connection();
+
+  const [venueRow] = await db
+    .select()
+    .from(venue)
+    .where(eq(venue.id, venueId))
+    .limit(1);
+
+  if (!venueRow) return null;
+  return loadMenu(venueRow);
+}
+
+async function loadMenu(venueRow: Venue): Promise<PublicMenu> {
   const categoryRows = await db
     .select()
     .from(category)

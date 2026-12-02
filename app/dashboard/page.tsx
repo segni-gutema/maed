@@ -1,36 +1,43 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { eq, sql } from "drizzle-orm";
+import db from "@/app/db";
+import { category, item } from "@/app/db/schema";
+import { HomeOverview } from "@/components/dashboard/home-overview";
+import { getOwnedVenue, requireDashboard } from "@/app/lib/guards";
+import { siteUrl } from "@/app/lib/public-menu/site-url";
 
 export const metadata: Metadata = {
   title: "Dashboard | maed",
 };
 
-export default function DashboardHomePage() {
-  return (
-    <main className="space-y-6">
-      <div>
-        <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold">
-          Your menu is taking shape
-        </h1>
-        <p className="mt-1 text-sm text-[var(--maed-muted,#6b5f56)]">
-          Draft · only you can see this
-        </p>
-      </div>
+// The checklist reflects request-time menu counts, never cached shell data.
+export const instant = false;
 
-      <section aria-labelledby="checklist-title" className="rounded-2xl border border-[var(--maed-line,#d8cdc0)] bg-white p-5">
-        <h2 id="checklist-title" className="text-sm font-semibold uppercase tracking-wide text-[var(--maed-muted,#6b5f56)]">
-          Finish when you are ready
-        </h2>
-        <ul className="mt-3 space-y-3 text-sm">
-          <li className="flex items-center justify-between gap-4">
-            <span>Add photos and contact details</span>
-            <span className="rounded-full bg-[var(--maed-soft,#f5eee6)] px-2 py-1 text-xs">Optional</span>
-          </li>
-          <li className="flex items-center justify-between gap-4">
-            <span>Add your first dish</span>
-            <span className="rounded-full bg-[var(--maed-soft,#f5eee6)] px-2 py-1 text-xs">Optional</span>
-          </li>
-        </ul>
-      </section>
+export default async function DashboardHomePage() {
+  const session = await requireDashboard("/dashboard");
+  const venue = await getOwnedVenue(session.user.id);
+  if (!venue) redirect("/onboarding/step1");
+
+  const [categoryStats] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(category)
+    .where(eq(category.venueId, venue.id));
+
+  const [itemStats] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(item)
+    .innerJoin(category, eq(item.categoryId, category.id))
+    .where(eq(category.venueId, venue.id));
+
+  return (
+    <main>
+      <HomeOverview
+        publicUrl={`${siteUrl()}/m/${venue.slug}`}
+        published={venue.publishedAt !== null}
+        categories={categoryStats?.total ?? 0}
+        items={itemStats?.total ?? 0}
+      />
     </main>
   );
 }

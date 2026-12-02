@@ -20,6 +20,7 @@ export const slugCopy = {
   retired: "That link name is unavailable. Try another.",
   locked:
     "Your link is permanent after publishing because printed QR codes point to it.",
+  lockedError: "Your public link can't change after your first publish.",
 } as const;
 
 export const authCopy = {
@@ -227,6 +228,83 @@ export const menuCopy = {
   loadErrorBody: "Couldn't load. Check your connection and try again.",
   tryAgain: "Try again",
   suggestions: ["Starters", "Mains", "Drinks", "Desserts"],
+} as const;
+
+/**
+ * Home tab and publish flow copy. Source of truth: `proposal/screen-flows`
+ * §1.5, §1.7 and §11.3. The publish strings are approved and must not be
+ * reworded.
+ */
+export const publishCopy = {
+  gate: "Add at least one dish before publishing.",
+  modal: {
+    title: "Publish your menu?",
+    subtitle: "Your link and QR start working immediately.",
+    summaryMenu: "Menu",
+    summaryLink: "Link",
+    checklist: [
+      "Diners can open your menu",
+      "Your QR code starts working",
+      "Future edits save instantly",
+    ],
+    permanentWarning:
+      "Your link is permanent after publishing because printed QR codes point to it. You can still edit your menu anytime.",
+    ctaPrimary: "Publish now",
+    ctaSecondary: "Not yet",
+    loading: "Publishing…",
+    error: "Couldn't publish. Check your connection and try again.",
+  },
+  success: {
+    title: "You're live.",
+    subtitle: "Your menu is now visible at",
+    ctaQr: "Get your QR code",
+    ctaPreview: "View your menu",
+    ctaBack: "Back to dashboard",
+  },
+  copied: "Menu link copied",
+  copyError: "Couldn't copy — long-press the link",
+} as const;
+
+export const homeCopy = {
+  draftEyebrow: "Draft · only you can see this",
+  draftTitle: "Let's get your menu live.",
+  draftLede: "Three steps. Stop and come back anytime.",
+  previewBadge: "Preview · not visible to diners",
+  livePreviewBadge: "Live preview",
+  publishedEyebrow: (items: number) => `Live · ${items} ${items === 1 ? "item" : "items"}`,
+  publishedTitle: "Your menu is live.",
+  publishedLede: "Guests can open it from your link or QR code.",
+  liveBadge: "Live",
+  updatedJustNow: "Updated just now",
+  launchChecklist: "Launch checklist",
+  stepsDone: (done: number) => `${done}/3 done`,
+  nextPrefix: "Next:",
+  allStepsDone: "All steps done.",
+  yourMenu: "Your menu",
+  emptyMenu: "Empty — add your first dish",
+  copyLink: "Copy menu link",
+  viewMenu: "View menu",
+  qrCode: "QR code",
+  addItems: "Add items",
+  editMenu: "Edit menu",
+  publishMenu: "Publish menu",
+  getQr: "Get QR",
+  viewQr: "View QR",
+  stepItems: {
+    title: "Add menu items",
+    empty: "Start with one dish",
+    ready: (items: number) => `${items} ${items === 1 ? "item" : "items"} ready`,
+  },
+  stepPublish: {
+    title: "Publish your menu",
+    pending: "Make it visible to diners",
+    done: "Your menu is live",
+  },
+  stepQr: {
+    title: "Download your QR",
+    pending: "Available after publishing",
+    done: "Print it for your tables",
+  },
 } as const;
 
 export const emptyCopy = {
