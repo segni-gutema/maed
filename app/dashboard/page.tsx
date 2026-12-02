@@ -35,6 +35,7 @@ export default async function DashboardHomePage() {
       <HomeOverview
         publicUrl={`${siteUrl()}/m/${venue.slug}`}
         published={venue.publishedAt !== null}
+        hasPublishedBefore={venue.firstPublishedAt !== null}
         categories={categoryStats?.total ?? 0}
         items={itemStats?.total ?? 0}
       />

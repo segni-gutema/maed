@@ -22,6 +22,7 @@ import { homeCopy, publishCopy } from "@/lib/copy";
 type Props = {
   publicUrl: string;
   published: boolean;
+  hasPublishedBefore: boolean;
   categories: number;
   items: number;
 };
@@ -56,6 +57,7 @@ function delay(ms: number): Promise<void> {
 export function HomeOverview({
   publicUrl,
   published,
+  hasPublishedBefore,
   categories,
   items,
 }: Props) {
@@ -181,7 +183,12 @@ export function HomeOverview({
       }
 
       setIsPublished(true);
-      setModal("success");
+      if (result.firstPublish) {
+        setModal("success");
+      } else {
+        setModal(null);
+        setToast(publishCopy.republishToast);
+      }
       router.refresh();
     } catch {
       await waitForMinimumSpinner();
@@ -379,6 +386,7 @@ export function HomeOverview({
                 link={displayLink}
                 error={error}
                 publishing={publishing}
+                showPermanentWarning={!hasPublishedBefore}
                 onClose={closeModal}
                 onConfirm={() => void confirmPublish()}
               />
@@ -508,6 +516,7 @@ function PublishSheet({
   link,
   error,
   publishing,
+  showPermanentWarning,
   onClose,
   onConfirm,
 }: {
@@ -516,6 +525,7 @@ function PublishSheet({
   link: string;
   error: string | null;
   publishing: boolean;
+  showPermanentWarning: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }) {
@@ -568,13 +578,15 @@ function PublishSheet({
           ))}
         </ul>
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]">
-          <Info
-            className="mt-px size-[17px] shrink-0 text-[var(--maed-secondary-ink)]"
-            aria-hidden
-          />
-          <div>{publishCopy.modal.permanentWarning}</div>
-        </div>
+        {showPermanentWarning ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]">
+            <Info
+              className="mt-px size-[17px] shrink-0 text-[var(--maed-secondary-ink)]"
+              aria-hidden
+            />
+            <div>{publishCopy.modal.permanentWarning}</div>
+          </div>
+        ) : null}
 
         {error ? (
           <div
