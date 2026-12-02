@@ -165,15 +165,123 @@ test("republish does not write another first_publish event", async ({
   await signInAs(context, owner);
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Publish menu", exact: true }).click();
-  await page.getByRole("button", { name: "Publish now" }).click();
   await expect(
-    page.getByRole("heading", { name: "You're live." }),
-  ).toBeVisible({ timeout: 10_000 });
+    page.getByText(
+      "Your link is permanent after publishing because printed QR codes point to it. You can still edit your menu anytime.",
+    ),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Publish now" }).click();
+  await expect(page.getByRole("status")).toHaveText("Published — live now", {
+    timeout: 10_000,
+  });
 
   const state = await getPublishState(slug);
   expect(state?.publishedAt).toBeInstanceOf(Date);
   expect(state?.firstPublishedAt).toBeInstanceOf(Date);
   expect(await getFunnelEvents({ venueId: venue.id })).toHaveLength(0);
+});
+
+test("an owner acknowledges unpublishing before the menu is removed from public view", async ({
+  page,
+  context,
+}) => {
+  const { owner, venue } = await createOwnerWithVenue({
+    venue: { published: true, name: "Unpublish Kitchen" },
+  });
+  const categoryId = await insertCategory(venue.id);
+  await insertItem(categoryId);
+  const before = await getPublishState(venue.slug);
+  const [beforeVenue] = await query<{ updated_at: Date }>(
+    `select updated_at from "venue" where id = $1`,
+    [venue.id],
+  );
+
+  const liveResponse = await page.goto(`/m/${venue.slug}`);
+  expect(liveResponse?.status()).toBe(200);
+
+  await signInAs(context, owner);
+  await page.goto("/dashboard/settings");
+  await page.evaluate(() => window.localStorage.setItem("qrDownloaded", "true"));
+  await page.getByRole("button", { name: "Unpublish menu" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Unpublish your menu?" });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByText("Printed QR codes will stop working.", { exact: true }),
+  ).toBeVisible();
+  const confirm = dialog.getByRole("button", { name: "Unpublish" });
+  await expect(confirm).toBeDisabled();
+
+  await dialog
+    .getByLabel("I understand my printed QR codes will stop working.")
+    .check();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page.getByRole("status")).toHaveText("Menu unpublished");
+
+  const after = await getPublishState(venue.slug);
+  expect(after?.publishedAt).toBeNull();
+  expect(after?.firstPublishedAt).toEqual(before?.firstPublishedAt);
+  const [afterVenue] = await query<{ updated_at: Date }>(
+    `select updated_at from "venue" where id = $1`,
+    [venue.id],
+  );
+  expect(afterVenue!.updated_at.getTime()).toBeGreaterThan(
+    beforeVenue!.updated_at.getTime(),
+  );
+  expect(await getFunnelEvents({ venueId: venue.id })).toHaveLength(0);
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem("qrDownloaded")))
+    .toBeNull();
+
+  const unavailableResponse = await page.goto(`/m/${venue.slug}`);
+  expect(unavailableResponse?.status()).toBe(404);
+  await expect(page.locator("body")).not.toContainText("Unpublish Kitchen");
+});
+
+test("republishing restores the public menu without the permanent-link warning", async ({
+  page,
+  context,
+}) => {
+  const owner = await createOwner();
+  const slug = uniqueSlug("republish-sheet");
+  const venue = await createVenue({
+    ownerId: owner.id,
+    slug,
+    name: "Returning Kitchen",
+    published: true,
+  });
+  const categoryId = await insertCategory(venue.id);
+  await insertItem(categoryId);
+  const before = await getPublishState(slug);
+  await query('update "venue" set published_at = null where id = $1', [venue.id]);
+
+  await signInAs(context, owner);
+  await page.goto("/dashboard/settings");
+  await page.getByRole("button", { name: "Publish menu", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Publish your menu?" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("1 category · 1 item")).toBeVisible();
+  await expect(
+    dialog.getByText(
+      "Your link is permanent after publishing because printed QR codes point to it. You can still edit your menu anytime.",
+    ),
+  ).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: "Publish now" }).click();
+  await expect(page.getByRole("status")).toHaveText("Published — live now", {
+    timeout: 10_000,
+  });
+  const after = await getPublishState(slug);
+  expect(after?.publishedAt).toBeInstanceOf(Date);
+  expect(after?.firstPublishedAt).toEqual(before?.firstPublishedAt);
+  expect(await getFunnelEvents({ venueId: venue.id })).toHaveLength(0);
+
+  const liveResponse = await page.goto(`/m/${slug}`);
+  expect(liveResponse?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Returning Kitchen",
+  );
 });
 
 test("saved edits go live immediately after publishing", async ({

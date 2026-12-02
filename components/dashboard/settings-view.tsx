@@ -16,16 +16,22 @@ import {
   Eye,
   ExternalLink,
   ImagePlus,
+  Loader2,
   Lock,
   LogOut,
   MessageCircle,
   Pencil,
   Phone,
   QrCode,
+  Rocket,
   Trash2,
   User,
 } from "lucide-react";
 import { signOutAction } from "@/app/dashboard/actions";
+import {
+  publishVenueAction,
+  unpublishVenueAction,
+} from "@/app/dashboard/publish-actions";
 import {
   changePasswordAction,
   setPasswordAction,
@@ -34,7 +40,9 @@ import {
 } from "@/app/dashboard/settings/actions";
 import {
   itemCopy,
+  homeCopy,
   onboardingCopy,
+  publishCopy,
   settingsCopy,
   slugCopy,
   venueNameCopy,
@@ -56,6 +64,7 @@ import {
   validateSlug,
   validateVenueName,
 } from "@/lib/slug";
+import { menuSummary } from "@/lib/category";
 import { DashboardToast } from "./flash-toast";
 
 export type SettingsVenue = {
@@ -75,9 +84,11 @@ type Props = {
   email: string;
   hasPassword: boolean;
   publicUrl: string;
+  categories: number;
+  items: number;
 };
 
-type Sheet = "venue" | "password" | null;
+type Sheet = "venue" | "password" | "unpublish" | "republish" | null;
 
 const inputClass =
   "min-h-12 w-full rounded-xl border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 py-3 text-base text-[var(--maed-coffee)] outline-none transition-colors focus:border-[var(--maed-accent)] focus:shadow-[0_0_0_3px_var(--maed-accent-light)] disabled:bg-[var(--maed-paper-dark)] disabled:text-[var(--maed-muted)]";
@@ -90,10 +101,22 @@ const dangerButton =
 const ghostButton =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-transparent px-4 text-[15px] font-semibold text-[var(--maed-coffee)] transition-colors hover:bg-[var(--maed-paper-dark)] disabled:cursor-not-allowed disabled:opacity-55";
 
-export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+export function SettingsView({
+  venue,
+  email,
+  hasPassword,
+  publicUrl,
+  categories,
+  items,
+}: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [isPublished, setIsPublished] = useState(venue.published);
 
   useEffect(() => {
     if (!toast) return;
@@ -191,13 +214,13 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
           />
         </SettingsGroup>
 
-        {venue.published ? (
+        {isPublished ? (
           <SettingsGroup title={settingsCopy.dangerZone} danger>
             <SettingsRow
               danger
-              disabled
               icon={<AlertTriangle className="size-[18px]" aria-hidden />}
               label={settingsCopy.unpublish}
+              onClick={() => setSheet("unpublish")}
             />
             <SettingsRow
               danger
@@ -208,6 +231,13 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
           </SettingsGroup>
         ) : (
           <SettingsGroup title={settingsCopy.pilotGroup}>
+            {venue.slugLocked ? (
+              <SettingsRow
+                icon={<Rocket className="size-[18px]" aria-hidden />}
+                label={homeCopy.publishMenu}
+                onClick={() => setSheet("republish")}
+              />
+            ) : null}
             <SettingsRow
               danger
               disabled
@@ -217,7 +247,7 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
           </SettingsGroup>
         )}
         <p className="mt-4 mb-1 text-center text-[11px] leading-[1.5] text-[var(--maed-muted)]">
-          {venue.published
+          {isPublished
             ? settingsCopy.dangerHelperPublished
             : settingsCopy.dangerHelperDraft}
         </p>
@@ -244,8 +274,270 @@ export function SettingsView({ venue, email, hasPassword, publicUrl }: Props) {
         />
       ) : null}
 
+      {sheet === "unpublish" ? (
+        <UnpublishSheet
+          onClose={closeSheet}
+          onUnpublished={() => {
+            window.localStorage.removeItem("qrDownloaded");
+            setIsPublished(false);
+            setSheet(null);
+            setToast(publishCopy.unpublish.toast);
+            router.refresh();
+          }}
+        />
+      ) : null}
+
+      {sheet === "republish" ? (
+        <RepublishSheet
+          categories={categories}
+          items={items}
+          publicUrl={publicUrl}
+          onClose={closeSheet}
+          onRepublished={() => {
+            setIsPublished(true);
+            setSheet(null);
+            setToast(publishCopy.republishToast);
+            router.refresh();
+          }}
+        />
+      ) : null}
+
       {toast ? <DashboardToast message={toast} /> : null}
     </>
+  );
+}
+
+function UnpublishSheet({
+  onClose,
+  onUnpublished,
+}: {
+  onClose: () => void;
+  onUnpublished: () => void;
+}) {
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirm() {
+    if (!acknowledged || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    const startedAt = Date.now();
+
+    try {
+      const result = await unpublishVenueAction();
+      const remaining = 850 - (Date.now() - startedAt);
+      if (remaining > 0) await delay(remaining);
+
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      onUnpublished();
+    } catch {
+      const remaining = 850 - (Date.now() - startedAt);
+      if (remaining > 0) await delay(remaining);
+      setError(publishCopy.unpublish.error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label="Close"
+        tabIndex={-1}
+        onClick={onClose}
+        disabled={submitting}
+        className="absolute inset-0 bg-[rgba(31,26,23,0.46)] backdrop-blur-[2px]"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={publishCopy.unpublish.title}
+        className="maed-sheet-in relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[22px] bg-[var(--maed-paper)] shadow-[0_-16px_50px_rgba(0,0,0,0.24)]"
+      >
+        <div className="mx-auto mt-2.5 h-1 w-[38px] shrink-0 rounded-full bg-[var(--maed-border-strong)]" />
+        <div className="shrink-0 px-5 pt-3 pb-1.5">
+          <span className="mb-2.5 grid size-12 place-items-center rounded-full bg-[var(--maed-danger-bg)] text-[var(--maed-danger)]">
+            <AlertTriangle className="size-[23px]" aria-hidden />
+          </span>
+          <h2 className="mb-1 font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
+            {publishCopy.unpublish.title}
+          </h2>
+          <p className="text-[12.5px] leading-[1.45] text-[var(--maed-muted)]">
+            {publishCopy.unpublish.subtitle}
+          </p>
+        </div>
+        <div className="min-h-0 overflow-y-auto px-5 pt-2.5 pb-4">
+          <div className="rounded-xl border border-[#f3c9c4] bg-[var(--maed-danger-bg)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-danger)]">
+            <strong>{publishCopy.unpublish.warning}</strong>
+            <p className="mt-1">{publishCopy.unpublish.body}</p>
+          </div>
+          <label className="mt-4 flex cursor-pointer items-start gap-3 text-[13px] leading-[1.4] text-[var(--maed-coffee)]">
+            <input
+              type="checkbox"
+              checked={acknowledged}
+              onChange={(event) => setAcknowledged(event.target.checked)}
+              disabled={submitting}
+              className="mt-0.5 size-4 accent-[var(--maed-accent-dark)]"
+            />
+            {publishCopy.unpublish.ack}
+          </label>
+          {error ? (
+            <div
+              role="alert"
+              className="mt-3.5 flex items-start gap-2 rounded-xl border border-[#f3c9c4] bg-[var(--maed-danger-bg)] px-3 py-2.5 text-[12.5px] leading-[1.4] text-[var(--maed-danger)]"
+            >
+              <AlertCircle className="mt-px size-[17px] shrink-0" aria-hidden />
+              <span>{error}</span>
+            </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 gap-2 border-t border-[var(--maed-border)] px-5 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className={`${secondaryButton} flex-1`}
+          >
+            {publishCopy.unpublish.ctaKeep}
+          </button>
+          <button
+            type="button"
+            onClick={() => void confirm()}
+            disabled={!acknowledged || submitting}
+            className={`${dangerButton} flex-1`}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                {publishCopy.unpublish.loading}
+              </>
+            ) : (
+              publishCopy.unpublish.ctaUnpublish
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RepublishSheet({
+  categories,
+  items,
+  publicUrl,
+  onClose,
+  onRepublished,
+}: {
+  categories: number;
+  items: number;
+  publicUrl: string;
+  onClose: () => void;
+  onRepublished: () => void;
+}) {
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const displayLink = publicUrl.replace(/^https?:\/\//, "");
+
+  async function confirm() {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    const startedAt = Date.now();
+
+    try {
+      const result = await publishVenueAction();
+      const remaining = 850 - (Date.now() - startedAt);
+      if (remaining > 0) await delay(remaining);
+
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
+      onRepublished();
+    } catch {
+      const remaining = 850 - (Date.now() - startedAt);
+      if (remaining > 0) await delay(remaining);
+      setError(publishCopy.modal.error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label="Close"
+        tabIndex={-1}
+        onClick={onClose}
+        disabled={submitting}
+        className="absolute inset-0 bg-[rgba(31,26,23,0.46)] backdrop-blur-[2px]"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={publishCopy.modal.title}
+        className="maed-sheet-in relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[22px] bg-[var(--maed-paper)] shadow-[0_-16px_50px_rgba(0,0,0,0.24)]"
+      >
+        <div className="mx-auto mt-2.5 h-1 w-[38px] shrink-0 rounded-full bg-[var(--maed-border-strong)]" />
+        <div className="shrink-0 px-5 pt-3 pb-1.5">
+          <span className="mb-2.5 grid size-12 place-items-center rounded-full bg-[var(--maed-accent-light)] text-[var(--maed-accent-dark)]">
+            <Rocket className="size-[23px]" aria-hidden />
+          </span>
+          <h2 className="mb-1 font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
+            {publishCopy.modal.title}
+          </h2>
+          <p className="text-[12.5px] leading-[1.45] text-[var(--maed-muted)]">
+            {publishCopy.modal.subtitle}
+          </p>
+        </div>
+        <div className="min-h-0 overflow-y-auto px-5 pt-2.5 pb-4">
+          <div className="rounded-xl border border-[var(--maed-border)] bg-[var(--maed-surface)] px-3.5 py-1">
+            <div className="flex min-h-10 items-center gap-3 border-b border-[var(--maed-border)] text-[12.5px]">
+              <span className="shrink-0 text-[var(--maed-muted)]">
+                {publishCopy.modal.summaryMenu}
+              </span>
+              <strong className="ml-auto text-right">
+                {menuSummary(categories, items)}
+              </strong>
+            </div>
+            <div className="flex min-h-10 items-center gap-3 text-[12.5px]">
+              <span className="shrink-0 text-[var(--maed-muted)]">
+                {publishCopy.modal.summaryLink}
+              </span>
+              <strong className="ml-auto min-w-0 text-right break-all text-[var(--maed-accent-dark)]">
+                {displayLink}
+              </strong>
+            </div>
+          </div>
+          <ul className="mt-3.5 flex flex-col gap-2 text-[12.5px] text-[var(--maed-coffee-light)]">
+            {publishCopy.modal.checklist.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          {error ? (
+            <div role="alert" className="mt-3.5 text-[12.5px] text-[var(--maed-danger)]">
+              {error}
+            </div>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 gap-2 border-t border-[var(--maed-border)] px-5 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+          <button type="button" onClick={onClose} disabled={submitting} className={`${secondaryButton} flex-1`}>
+            {publishCopy.modal.ctaSecondary}
+          </button>
+          <button type="button" onClick={() => void confirm()} disabled={submitting} className={`${primaryButton} flex-1`}>
+            {submitting ? <><Loader2 className="size-4 animate-spin" aria-hidden />{publishCopy.modal.loading}</> : publishCopy.modal.ctaPrimary}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

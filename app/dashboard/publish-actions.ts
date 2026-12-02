@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, isNotNull, sql } from "drizzle-orm";
 import db, { touchVenue } from "@/app/db";
 import { category, item, venue } from "@/app/db/schema";
 import { getOwnedVenue, requireDashboard } from "@/app/lib/guards";
@@ -11,6 +11,8 @@ import { publishCopy } from "@/lib/copy";
 export type PublishResult =
   | { ok: true; firstPublish: boolean }
   | { ok: false; error: string };
+
+export type UnpublishResult = { ok: true } | { ok: false; error: string };
 
 /**
  * Publishes the owner's menu. Publishing is gated on at least one item. The
@@ -74,4 +76,40 @@ export async function publishVenueAction(): Promise<PublishResult> {
   await revalidateVenueSafely(owned.id);
 
   return { ok: true, firstPublish };
+}
+
+/**
+ * Takes the owner's menu out of public view while keeping its permanent slug
+ * and first-publish history. Unlike first publish, this is not a funnel event.
+ */
+export async function unpublishVenueAction(): Promise<UnpublishResult> {
+  const session = await requireDashboard("/dashboard/settings");
+  const owned = await getOwnedVenue(session.user.id);
+  if (!owned) return { ok: false, error: publishCopy.unpublish.error };
+
+  let unpublished = false;
+
+  try {
+    await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(venue)
+        .set({ publishedAt: null })
+        .where(and(eq(venue.id, owned.id), isNotNull(venue.publishedAt)))
+        .returning({ id: venue.id });
+
+      if (!updated) return;
+
+      await touchVenue(owned.id, tx);
+      unpublished = true;
+    });
+  } catch (error) {
+    console.error("[dashboard] failed to unpublish venue", error);
+    return { ok: false, error: publishCopy.unpublish.error };
+  }
+
+  if (!unpublished) return { ok: false, error: publishCopy.unpublish.error };
+
+  await revalidateVenueSafely(owned.id);
+
+  return { ok: true };
 }
