@@ -337,10 +337,11 @@ test("the menu link can be edited until the first publish", async ({
   const nextSlug = uniqueSlug("edited");
 
   await page.goto("/dashboard/settings");
+  await page.getByRole("button", { name: "Venue details" }).click();
   await page.getByLabel("Restaurant name").fill("Selam Kitchen");
   await page.getByLabel("Menu link").fill(nextSlug);
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByRole("status")).toHaveText("Venue saved");
   expect(await getVenueBySlug(nextSlug)).toMatchObject({
     owner_id: owner.id,
     name: "Selam Kitchen",
@@ -353,10 +354,11 @@ test("the menu link can be edited until the first publish", async ({
     [venue.id],
   );
   await page.reload();
+  await page.getByRole("button", { name: "Venue details" }).click();
   await expect(page.getByLabel("Menu link")).toBeDisabled();
   await expect(
     page.getByText(
-      "Your link is permanent after publishing because printed QR codes point to it.",
+      "Locked after publishing because printed QR codes point here.",
     ),
   ).toBeVisible();
 });

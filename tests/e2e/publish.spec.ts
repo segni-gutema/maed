@@ -193,9 +193,10 @@ test("saved edits go live immediately after publishing", async ({
 
   await signInAs(context, owner);
   await page.goto("/dashboard/settings");
+  await page.getByRole("button", { name: "Venue details" }).click();
   await page.getByLabel("Restaurant name").fill("After Kitchen");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByRole("status")).toHaveText("Venue saved");
 
   await page.goto(`/m/${venue.slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -213,6 +214,7 @@ test("a slug change after first publish is rejected server-side", async ({
   await signInAs(context, owner);
 
   await page.goto("/dashboard/settings");
+  await page.getByRole("button", { name: "Venue details" }).click();
   const slugInput = page.getByLabel("Menu link");
   await expect(slugInput).toBeDisabled();
 
