@@ -281,18 +281,27 @@ export const publishCopy = {
 } as const;
 
 /**
- * QR tab copy. Source of truth: `proposal/screen-flows` §1.8 and §11.4. The
- * A6 card is not part of this tab (issue #18); SVG and PNG only.
+ * QR tab copy. Source of truth: `proposal/screen-flows` §1.8 and §11.4.
+ * Covers the plain symbol downloads and the composed A6 print card (#37).
  */
 export const qrCopy = {
   title: "QR code",
   lockedTitle: "Publish your menu first",
   lockedBody:
     "Your QR code points to your public menu. It starts working when you publish.",
+  lockedNote: "After publishing you can download an A6 card, SVG and PNG.",
   publishAction: "Publish menu",
   previewAction: "Preview menu",
   scanLabel: "Scan for menu",
   copyLink: "Copy menu link",
+  a6Label: "A6 card",
+  a6Download: "Download A6 card",
+  a6Dimensions: "A6 · 105 × 148 mm · 300 dpi · 3 mm bleed",
+  orientationLabel: "Card orientation",
+  orientations: {
+    portrait: "Portrait",
+    landscape: "Landscape",
+  },
   downloadLabel: (format: QrDownloadFormat) => `Download ${format}`,
   instructionTitle: "Test it before you print",
   instruction: [
@@ -305,7 +314,8 @@ export const qrCopy = {
   printTipLabel: "Print shop tip:",
   printTip:
     "Ask for 300dpi on thick matte paper. The A6 card is sized for a table tent.",
-  downloaded: (format: QrDownloadFormat) => `${format} downloaded`,
+  downloaded: (format: QrDownloadFormat) =>
+    format === "A6" ? "A6 card downloaded" : `${format} downloaded`,
   downloadError: "Couldn't download. Check your connection and try again.",
   offlineTitle: "You're offline",
   offlineBody: "Couldn't load. Check your connection and try again.",

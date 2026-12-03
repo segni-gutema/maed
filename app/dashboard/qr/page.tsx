@@ -6,7 +6,12 @@ import { category, item } from "@/app/db/schema";
 import { getOwnedVenue, requireDashboard } from "@/app/lib/guards";
 import { siteUrl } from "@/app/lib/public-menu/site-url";
 import { QrView } from "@/components/dashboard/qr-view";
-import { publicMenuUrl, renderQrSvg } from "@/lib/qr";
+import { publicMenuUrl } from "@/lib/qr";
+import {
+  loadA6CardLogo,
+  renderA6CardSvg,
+  type QrCardOrientation,
+} from "@/lib/qr-card";
 
 export const metadata: Metadata = {
   title: "QR | maed",
@@ -34,19 +39,36 @@ export default async function DashboardQrPage() {
     .innerJoin(category, eq(item.categoryId, category.id))
     .where(eq(category.venueId, venue.id));
 
-  // Only generate the symbol for a live menu; a draft has nothing to scan yet.
-  const qrSvg = published ? (await renderQrSvg(publicUrl)).markup : "";
+  // Only compose cards for a live menu; a draft has nothing to scan yet. Both
+  // orientations are rendered from the same source so switching is instant.
+  let qrCards: Record<QrCardOrientation, string> = {
+    portrait: "",
+    landscape: "",
+  };
+  if (published) {
+    const logoDataUrl = await loadA6CardLogo(venue.logoUrl);
+    const [portrait, landscape] = await Promise.all(
+      (["portrait", "landscape"] as const).map((orientation) =>
+        renderA6CardSvg({
+          url: publicUrl,
+          venueName: venue.name,
+          orientation,
+          logoDataUrl,
+        }),
+      ),
+    );
+    qrCards = { portrait: portrait.svg, landscape: landscape.svg };
+  }
 
   return (
     <main>
       <QrView
-        venueName={venue.name}
         publicUrl={publicUrl}
         published={published}
         hasPublishedBefore={venue.firstPublishedAt !== null}
         categories={categoryStats?.total ?? 0}
         items={itemStats?.total ?? 0}
-        qrSvg={qrSvg}
+        qrCards={qrCards}
       />
     </main>
   );
