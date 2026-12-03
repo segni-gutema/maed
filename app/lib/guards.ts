@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -23,14 +24,18 @@ export async function requireSession(next?: string): Promise<Session> {
   return session;
 }
 
-export async function getOwnedVenue(userId: string) {
+/**
+ * The layout, the page and its guards can all ask for the same venue in one
+ * request; `cache` collapses those reads into a single query.
+ */
+export const getOwnedVenue = cache(async function getOwnedVenue(userId: string) {
   const [row] = await db
     .select()
     .from(venue)
     .where(eq(venue.ownerId, userId))
     .limit(1);
   return row ?? null;
-}
+});
 
 async function requestedPath(fallback: string): Promise<string> {
   return requestPathFromHeaders(await headers(), fallback);

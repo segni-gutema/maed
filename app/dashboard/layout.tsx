@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { DashboardTabs } from "@/components/dashboard-tabs";
 import { signOutAction } from "./actions";
-import { requireDashboard } from "@/app/lib/guards";
+import { getOwnedVenue, requireDashboard } from "@/app/lib/guards";
 
 // The session and venue checks are request-time reads, not cached shell data.
 export const instant = false;
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await requireDashboard();
+  const venue = await getOwnedVenue(session.user.id);
 
   return (
     <div className="flex min-h-svh flex-col bg-[var(--maed-paper-dark)] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-6">
@@ -35,7 +36,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       <div className="mx-auto w-full max-w-3xl flex-1 bg-[var(--maed-paper)] px-5 pt-2.5 pb-8 md:my-6 md:rounded-2xl md:border md:border-[var(--maed-border)] md:px-8 md:pt-6">
         {children}
       </div>
-      <DashboardTabs />
+      <DashboardTabs qrLocked={!venue?.publishedAt} />
       <span className="sr-only">Signed in as {session.user.name}</span>
     </div>
   );

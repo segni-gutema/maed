@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Home, QrCode, Settings } from "lucide-react";
+import { BookOpen, Home, Lock, QrCode, Settings } from "lucide-react";
 
 const TABS = [
   { label: "Home", href: "/dashboard", Icon: Home },
@@ -11,7 +11,7 @@ const TABS = [
   { label: "Settings", href: "/dashboard/settings", Icon: Settings },
 ] as const;
 
-export function DashboardTabs() {
+export function DashboardTabs({ qrLocked = false }: { qrLocked?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -23,12 +23,14 @@ export function DashboardTabs() {
         const active =
           pathname === href ||
           (href !== "/dashboard" && pathname.startsWith(`${href}/`));
+        const locked = href === "/dashboard/qr" && qrLocked;
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10.5px] font-semibold ${
+            aria-label={locked ? "QR code — publish first" : undefined}
+            className={`relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-[10.5px] font-semibold ${
               active
                 ? "bg-[var(--maed-accent-light)] text-[var(--maed-accent-dark)]"
                 : "text-[var(--maed-muted)]"
@@ -36,6 +38,14 @@ export function DashboardTabs() {
           >
             <Icon className="size-[22px]" aria-hidden />
             <span>{label}</span>
+            {locked ? (
+              <span
+                aria-hidden
+                className="absolute top-1 right-[calc(50%-17px)] grid size-4 place-items-center rounded-full bg-[var(--maed-paper-dark)] text-[var(--maed-muted)]"
+              >
+                <Lock className="size-[10px]" />
+              </span>
+            ) : null}
           </Link>
         );
       })}

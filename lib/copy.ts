@@ -1,3 +1,5 @@
+import type { QrDownloadFormat } from "./qr";
+
 /**
  * Approved product copy. Source of truth: `proposal/screen-flows` §11 and
  * `proposal/marketing-legal-copy` §2. Do not invent alternate wording.
@@ -276,6 +278,38 @@ export const publishCopy = {
   republishToast: "Published — live now",
   copied: "Menu link copied",
   copyError: "Couldn't copy — long-press the link",
+} as const;
+
+/**
+ * QR tab copy. Source of truth: `proposal/screen-flows` §1.8 and §11.4. The
+ * A6 card is not part of this tab (issue #18); SVG and PNG only.
+ */
+export const qrCopy = {
+  title: "QR code",
+  lockedTitle: "Publish your menu first",
+  lockedBody:
+    "Your QR code points to your public menu. It starts working when you publish.",
+  publishAction: "Publish menu",
+  previewAction: "Preview menu",
+  scanLabel: "Scan for menu",
+  copyLink: "Copy menu link",
+  downloadLabel: (format: QrDownloadFormat) => `Download ${format}`,
+  instructionTitle: "Test it before you print",
+  instruction: [
+    "Open your phone camera.",
+    "Point it at the QR on this screen.",
+    "Check your menu opens.",
+  ],
+  permanence:
+    "Printed QR codes are permanent. If you unpublish, they stop working.",
+  printTipLabel: "Print shop tip:",
+  printTip:
+    "Ask for 300dpi on thick matte paper. The A6 card is sized for a table tent.",
+  downloaded: (format: QrDownloadFormat) => `${format} downloaded`,
+  downloadError: "Couldn't download. Check your connection and try again.",
+  offlineTitle: "You're offline",
+  offlineBody: "Couldn't load. Check your connection and try again.",
+  tryAgain: "Try again",
 } as const;
 
 export const homeCopy = {
