@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   type Dispatch,
   type FormEvent,
@@ -33,12 +34,21 @@ import {
   unpublishVenueAction,
 } from "@/app/dashboard/publish-actions";
 import {
+  completeGoogleDeletionReauthAction,
+  deleteAccountAction,
+  startGoogleDeletionReauthAction,
+  verifyDeletionPasswordAction,
+} from "@/app/dashboard/settings/delete-account-actions";
+import {
   changePasswordAction,
   setPasswordAction,
   updateVenueSettingsAction,
   type VenueSettingsField,
 } from "@/app/dashboard/settings/actions";
+import { authClient } from "@/app/lib/auth-client";
 import {
+  authCopy,
+  deleteAccountCopy,
   itemCopy,
   homeCopy,
   onboardingCopy,
@@ -83,12 +93,21 @@ type Props = {
   venue: SettingsVenue;
   email: string;
   hasPassword: boolean;
+  hasGoogle: boolean;
+  deletionVerified: boolean;
+  googleReauth: boolean;
+  googleReauthError: boolean;
   publicUrl: string;
   categories: number;
   items: number;
 };
 
 type Sheet = "venue" | "password" | "unpublish" | "republish" | null;
+
+type DeleteEntry = {
+  start: "reauth" | "confirm" | "google";
+  error?: string;
+};
 
 const inputClass =
   "min-h-12 w-full rounded-xl border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 py-3 text-base text-[var(--maed-coffee)] outline-none transition-colors focus:border-[var(--maed-accent)] focus:shadow-[0_0_0_3px_var(--maed-accent-light)] disabled:bg-[var(--maed-paper-dark)] disabled:text-[var(--maed-muted)]";
@@ -105,18 +124,42 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function ErrorAlert({ message, spacing = "mt-3.5" }: { message: string; spacing?: string }) {
+  return (
+    <div
+      role="alert"
+      className={`${spacing} flex items-start gap-2 rounded-xl border border-[#f3c9c4] bg-[var(--maed-danger-bg)] px-3 py-2.5 text-[12.5px] leading-[1.4] text-[var(--maed-danger)]`}
+    >
+      <AlertCircle className="mt-px size-[17px] shrink-0" aria-hidden />
+      <span>{message}</span>
+    </div>
+  );
+}
+
 export function SettingsView({
   venue,
   email,
   hasPassword,
+  hasGoogle,
+  deletionVerified,
+  googleReauth,
+  googleReauthError,
   publicUrl,
   categories,
   items,
 }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [deleteEntry, setDeleteEntry] = useState<DeleteEntry | null>(() => {
+    if (googleReauth) return { start: "google" };
+    if (googleReauthError) {
+      return { start: "reauth", error: deleteAccountCopy.reauth.error };
+    }
+    return null;
+  });
   const [toast, setToast] = useState<string | null>(null);
   const [isPublished, setIsPublished] = useState(venue.published);
+  const [reauthVerified, setReauthVerified] = useState(deletionVerified);
 
   useEffect(() => {
     if (!toast) return;
@@ -124,10 +167,22 @@ export function SettingsView({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    if (!googleReauth && !googleReauthError) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("reauth");
+    window.history.replaceState({}, "", url);
+  }, [googleReauth, googleReauthError]);
+
   const publicHost = safeHost(publicUrl);
 
   function closeSheet() {
     setSheet(null);
+  }
+
+  function openDelete() {
+    setDeleteEntry({ start: reauthVerified ? "confirm" : "reauth" });
   }
 
   function savedMessage(message: string) {
@@ -224,27 +279,31 @@ export function SettingsView({
             />
             <SettingsRow
               danger
-              disabled
               icon={<Trash2 className="size-[18px]" aria-hidden />}
-              label={settingsCopy.deleteAccount}
+              label={deleteAccountCopy.entry}
+              onClick={openDelete}
             />
           </SettingsGroup>
         ) : (
-          <SettingsGroup title={settingsCopy.pilotGroup}>
+          <>
             {venue.slugLocked ? (
-              <SettingsRow
-                icon={<Rocket className="size-[18px]" aria-hidden />}
-                label={homeCopy.publishMenu}
-                onClick={() => setSheet("republish")}
-              />
+              <SettingsGroup title={settingsCopy.pilotGroup}>
+                <SettingsRow
+                  icon={<Rocket className="size-[18px]" aria-hidden />}
+                  label={homeCopy.publishMenu}
+                  onClick={() => setSheet("republish")}
+                />
+              </SettingsGroup>
             ) : null}
-            <SettingsRow
-              danger
-              disabled
-              icon={<Trash2 className="size-[18px]" aria-hidden />}
-              label={settingsCopy.deleteAccount}
-            />
-          </SettingsGroup>
+            <SettingsGroup title={settingsCopy.dangerZone} danger>
+              <SettingsRow
+                danger
+                icon={<Trash2 className="size-[18px]" aria-hidden />}
+                label={deleteAccountCopy.entry}
+                onClick={openDelete}
+              />
+            </SettingsGroup>
+          </>
         )}
         <p className="mt-4 mb-1 text-center text-[11px] leading-[1.5] text-[var(--maed-muted)]">
           {isPublished
@@ -302,10 +361,361 @@ export function SettingsView({
         />
       ) : null}
 
+      {deleteEntry ? (
+        <DeleteAccountSheet
+          start={deleteEntry.start}
+          initialError={deleteEntry.error ?? null}
+          hasPassword={hasPassword}
+          hasGoogle={hasGoogle}
+          published={isPublished}
+          onClose={() => setDeleteEntry(null)}
+          onVerified={() => setReauthVerified(true)}
+          onUnpublish={() => {
+            setDeleteEntry(null);
+            setSheet("unpublish");
+          }}
+          onDeleted={() => {
+            // Drop this app's per-session drafts, not unrelated origin state.
+            for (const key of Object.keys(window.sessionStorage)) {
+              if (key.startsWith("maed:")) window.sessionStorage.removeItem(key);
+            }
+            router.replace("/account-deleted");
+            router.refresh();
+          }}
+        />
+      ) : null}
+
       {toast ? <DashboardToast message={toast} /> : null}
     </>
   );
 }
+
+function DeleteAccountSheet({
+  start,
+  initialError,
+  hasPassword,
+  hasGoogle,
+  published,
+  onClose,
+  onVerified,
+  onUnpublish,
+  onDeleted,
+}: {
+  start: "reauth" | "confirm" | "google";
+  initialError: string | null;
+  hasPassword: boolean;
+  hasGoogle: boolean;
+  published: boolean;
+  onClose: () => void;
+  onVerified: () => void;
+  onUnpublish: () => void;
+  onDeleted: () => void;
+}) {
+  const [step, setStep] = useState<"reauth" | "confirm" | "checking">(
+    start === "google" ? "checking" : start,
+  );
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [error, setError] = useState<string | null>(initialError);
+  const [submitting, setSubmitting] = useState(false);
+  const onVerifiedRef = useRef(onVerified);
+  useEffect(() => {
+    onVerifiedRef.current = onVerified;
+  }, [onVerified]);
+
+  useEffect(() => {
+    if (start !== "google") return;
+
+    let active = true;
+    completeGoogleDeletionReauthAction()
+      .then((result) => {
+        if (!active) return;
+        if (result.ok) {
+          setError(null);
+          onVerifiedRef.current();
+          setStep("confirm");
+        } else {
+          setError(result.error);
+          setStep("reauth");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setError(deleteAccountCopy.reauth.error);
+        setStep("reauth");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [start]);
+
+  const busy = submitting || step === "checking";
+
+  function close() {
+    if (busy) return;
+    onClose();
+  }
+
+  async function submitPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!password || submitting) return;
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await verifyDeletionPasswordAction({ password });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setPassword("");
+      onVerified();
+      setStep("confirm");
+    } catch {
+      setError(deleteAccountCopy.reauth.error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function continueWithGoogle() {
+    if (submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const started = await startGoogleDeletionReauthAction();
+      if (!started.ok) {
+        setError(started.error);
+        return;
+      }
+
+      const { error: authError } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard/settings?reauth=google",
+        errorCallbackURL: "/dashboard/settings?reauth=error",
+      });
+      if (authError) setError(deleteAccountCopy.reauth.error);
+    } catch {
+      setError(deleteAccountCopy.reauth.error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (confirmation !== "DELETE" || submitting) return;
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      const result = await deleteAccountAction({ confirmation });
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      onDeleted();
+    } catch {
+      setError(deleteAccountCopy.confirm.error);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const title =
+    step === "confirm"
+      ? deleteAccountCopy.confirm.title
+      : hasPassword
+        ? deleteAccountCopy.reauth.passwordTitle
+        : deleteAccountCopy.reauth.googleTitle;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label="Close"
+        tabIndex={-1}
+        onClick={close}
+        disabled={busy}
+        className="absolute inset-0 bg-[rgba(31,26,23,0.46)] backdrop-blur-[2px]"
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="maed-sheet-in relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[22px] bg-[var(--maed-paper)] shadow-[0_-16px_50px_rgba(0,0,0,0.24)]"
+      >
+        <div className="mx-auto mt-2.5 h-1 w-[38px] shrink-0 rounded-full bg-[var(--maed-border-strong)]" />
+        <div className="shrink-0 px-5 pt-3 pb-1.5">
+          <span className="mb-2.5 grid size-12 place-items-center rounded-full bg-[var(--maed-danger-bg)] text-[var(--maed-danger)]">
+            {step === "confirm" ? (
+              <AlertTriangle className="size-[23px]" aria-hidden />
+            ) : (
+              <Lock className="size-[22px]" aria-hidden />
+            )}
+          </span>
+          <h2 className="mb-1 font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
+            {title}
+          </h2>
+          {step === "reauth" && !hasPassword ? (
+            <p className="text-[12.5px] leading-[1.45] text-[var(--maed-muted)]">
+              {deleteAccountCopy.reauth.googleBody}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="min-h-0 overflow-y-auto px-5 pt-2.5 pb-4">
+          {step === "checking" ? (
+            <div className="flex min-h-24 items-center justify-center gap-2 text-[13px] text-[var(--maed-muted)]">
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              <span>{deleteAccountCopy.reauth.googleTitle}</span>
+            </div>
+          ) : null}
+
+          {step === "reauth" ? (
+            hasPassword ? (
+              <form id="delete-account-reauth" onSubmit={submitPassword}>
+                <label
+                  htmlFor="delete-account-password"
+                  className="mb-1.5 block text-[12.5px] font-semibold text-[var(--maed-coffee)]"
+                >
+                  {deleteAccountCopy.reauth.passwordLabel}
+                </label>
+                <input
+                  id="delete-account-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  disabled={submitting}
+                  className={inputClass}
+                />
+                {error ? <ErrorAlert message={error} /> : null}
+                {hasGoogle ? (
+                  <button
+                    type="button"
+                    onClick={() => void continueWithGoogle()}
+                    disabled={submitting}
+                    className={`${ghostButton} mt-3 w-full`}
+                  >
+                    {deleteAccountCopy.reauth.useGoogle}
+                  </button>
+                ) : null}
+              </form>
+            ) : (
+              <>
+                {error ? <ErrorAlert message={error} spacing="" /> : null}
+              </>
+            )
+          ) : null}
+
+          {step === "confirm" ? (
+            <>
+              <p className="text-[13px] leading-[1.5] text-[var(--maed-coffee-light)]">
+                {deleteAccountCopy.confirm.body}
+              </p>
+              {published ? (
+                <div className="mt-3.5 rounded-xl border border-[#f3c9c4] bg-[var(--maed-danger-bg)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-danger)]">
+                  <strong>{deleteAccountCopy.confirm.liveWarning}</strong>
+                </div>
+              ) : null}
+              {published ? (
+                <button
+                  type="button"
+                  onClick={onUnpublish}
+                  disabled={submitting}
+                  className="mt-3 text-left text-[12.5px] font-semibold text-[var(--maed-accent-dark)] underline underline-offset-2 disabled:opacity-55"
+                >
+                  {deleteAccountCopy.confirm.unpublishInstead}
+                </button>
+              ) : null}
+              <label
+                htmlFor="delete-account-confirm"
+                className="mt-4 mb-1.5 block text-[12.5px] font-semibold text-[var(--maed-coffee)]"
+              >
+                {deleteAccountCopy.confirm.typeInstruction}
+              </label>
+              <input
+                id="delete-account-confirm"
+                type="text"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                disabled={submitting}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                className={inputClass}
+              />
+              {error ? <ErrorAlert message={error} /> : null}
+            </>
+          ) : null}
+        </div>
+
+        <div className="flex shrink-0 gap-2 border-t border-[var(--maed-border)] px-5 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))]">
+          {step === "checking" ? null : (
+            <button
+              type="button"
+              onClick={close}
+              disabled={busy}
+              className={`${secondaryButton} flex-1`}
+            >
+              {deleteAccountCopy.confirm.cancel}
+            </button>
+          )}
+
+          {step === "reauth" && hasPassword ? (
+            <button
+              type="submit"
+              form="delete-account-reauth"
+              disabled={!password || submitting}
+              className={`${primaryButton} flex-1`}
+            >
+              {submitting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : (
+                deleteAccountCopy.reauth.continue
+              )}
+            </button>
+          ) : null}
+
+          {step === "reauth" && !hasPassword ? (
+            <button
+              type="button"
+              onClick={() => void continueWithGoogle()}
+              disabled={submitting || !hasGoogle}
+              className={`${primaryButton} flex-1`}
+            >
+              {submitting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : (
+                authCopy.googlePrimary
+              )}
+            </button>
+          ) : null}
+
+          {step === "confirm" ? (
+            <button
+              type="button"
+              onClick={() => void confirmDelete()}
+              disabled={confirmation !== "DELETE" || submitting}
+              className={`${dangerButton} flex-1`}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                  {deleteAccountCopy.confirm.loading}
+                </>
+              ) : (
+                deleteAccountCopy.confirm.cta
+              )}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 
 function UnpublishSheet({
   onClose,

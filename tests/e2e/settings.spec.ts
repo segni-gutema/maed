@@ -68,14 +68,14 @@ test("settings shows venue, account, support and the danger zone when live", asy
   await expect(page.getByRole("button", { name: "Delete account" })).toBeVisible();
   await expect(
     page.getByText(
-      "Unpublishing stops printed QR codes from working. Account deletion is manual during the pilot.",
+      "Unpublishing stops printed QR codes from working. Deleting your account is permanent.",
     ),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Venue details" })).toBeVisible();
   await expect(page.getByRole("button", { name: /password/i })).toBeVisible();
 });
 
-test("draft settings shows Pilot, and the menu link can change before publishing", async ({
+test("draft settings shows the danger zone, and the menu link can change before publishing", async ({
   page,
   context,
 }) => {
@@ -85,7 +85,7 @@ test("draft settings shows Pilot, and the menu link can change before publishing
   await signInAs(context, owner);
 
   await page.goto("/dashboard/settings");
-  await expect(page.getByRole("heading", { name: "Pilot" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Danger zone" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete account" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Unpublish menu" })).toHaveCount(0);
 
