@@ -59,6 +59,7 @@ export async function logFunnelEvent(
       metadata: buildFunnelMetadata(eventType, {
         method: input.method,
         slug: input.slug,
+        format: input.format,
         utm,
       }),
     });

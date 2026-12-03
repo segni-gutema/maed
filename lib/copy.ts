@@ -278,6 +278,38 @@ export const publishCopy = {
   copyError: "Couldn't copy — long-press the link",
 } as const;
 
+/**
+ * QR tab copy. Source of truth: `proposal/screen-flows` §1.8 and §11.4. The
+ * A6 card is not part of this tab (issue #18); SVG and PNG only.
+ */
+export const qrCopy = {
+  title: "QR code",
+  lockedTitle: "Publish your menu first",
+  lockedBody:
+    "Your QR code points to your public menu. It starts working when you publish.",
+  publishAction: "Publish menu",
+  previewAction: "Preview menu",
+  lockedNote: "After publishing you can download SVG and PNG files.",
+  scanLabel: "Scan for menu",
+  copyLink: "Copy menu link",
+  formats: { svg: "SVG", png: "PNG" },
+  downloadLabel: (format: "SVG" | "PNG") => `Download ${format}`,
+  instructionTitle: "Test it before you print",
+  instruction: [
+    "Open your phone camera.",
+    "Point it at the QR on this screen.",
+    "Check your menu opens.",
+  ],
+  permanence:
+    "Printed QR codes are permanent. If you unpublish, they stop working.",
+  printTip:
+    "Ask for 300dpi on thick matte paper. The A6 card is sized for a table tent.",
+  downloaded: (format: "SVG" | "PNG") => `${format} downloaded`,
+  offlineTitle: "You're offline",
+  offlineBody: "Couldn't load. Check your connection and try again.",
+  tryAgain: "Try again",
+} as const;
+
 export const homeCopy = {
   draftEyebrow: "Draft · only you can see this",
   draftTitle: "Let's get your menu live.",

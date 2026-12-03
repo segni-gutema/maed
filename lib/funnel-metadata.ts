@@ -6,13 +6,15 @@ export type FunnelMetadataInput = {
   method?: "google" | "email";
   /** Menu link for `venue_created`. */
   slug?: string;
+  /** Downloaded asset for `qr_download`. */
+  format?: "SVG" | "PNG";
   utm?: UtmAttribution | null;
 };
 
 /**
  * Builds the approved metadata payload for a funnel event. Only the five UTM
- * fields, the signup method and the venue slug are persisted; callers cannot
- * leak an email address into pilot analytics.
+ * fields, the signup method, the venue slug and the QR format are persisted;
+ * callers cannot leak an email address into pilot analytics.
  */
 export function buildFunnelMetadata(
   eventType: FunnelEventType,
@@ -25,6 +27,9 @@ export function buildFunnelMetadata(
   }
   if (eventType === "venue_created" && input.slug) {
     metadata.slug = input.slug;
+  }
+  if (eventType === "qr_download" && input.format) {
+    metadata.format = input.format;
   }
   for (const [key, value] of Object.entries(input.utm ?? {})) {
     if (typeof value === "string") metadata[`utm_${key}`] = value;

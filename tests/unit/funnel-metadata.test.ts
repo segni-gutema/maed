@@ -31,6 +31,17 @@ describe("buildFunnelMetadata", () => {
     expect(Object.keys(metadata!)).not.toContain("email");
   });
 
+  it("records the QR download format with UTM and without an email", () => {
+    const metadata = buildFunnelMetadata("qr_download", {
+      format: "PNG",
+      slug: "selam-kitchen",
+      utm: { source: "pilot" },
+    });
+
+    expect(metadata).toEqual({ format: "PNG", utm_source: "pilot" });
+    expect(JSON.stringify(metadata)).not.toContain("email");
+  });
+
   it("returns null when there is nothing approved to record", () => {
     expect(buildFunnelMetadata("qr_download", {})).toBeNull();
   });
