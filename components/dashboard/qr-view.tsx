@@ -11,38 +11,42 @@ import { SuccessSheet } from "./publish-success";
 import { SheetShell } from "./sheet";
 import { publishCopy, qrCopy } from "@/lib/copy";
 import type { QrDownloadFormat } from "@/lib/qr";
+import type { QrCardOrientation } from "@/lib/qr-card";
 
 type Props = {
-  venueName: string;
   publicUrl: string;
   published: boolean;
   hasPublishedBefore: boolean;
   categories: number;
   items: number;
-  qrSvg: string;
+  qrCards: Record<QrCardOrientation, string>;
 };
 
 type Sheet = "publish" | "success" | null;
 
+type SymbolFormat = Exclude<QrDownloadFormat, "A6">;
 
-const DOWNLOAD_PATH: Record<QrDownloadFormat, string> = {
+const SYMBOL_DOWNLOAD_PATH: Record<SymbolFormat, string> = {
   SVG: "/dashboard/qr/download/svg",
   PNG: "/dashboard/qr/download/png",
 };
 
+const ORIENTATIONS: QrCardOrientation[] = ["portrait", "landscape"];
+
 export function QrView({
-  venueName,
   publicUrl,
   published,
   hasPublishedBefore,
   categories,
   items,
-  qrSvg,
+  qrCards,
 }: Props) {
   const router = useRouter();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [online, setOnline] = useState(true);
+  const [orientation, setOrientation] =
+    useState<QrCardOrientation>("portrait");
   const [downloading, setDownloading] = useState<QrDownloadFormat | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -92,19 +96,30 @@ export function QrView({
     }
   }
 
+  function downloadPath(format: QrDownloadFormat): string {
+    if (format === "A6") {
+      return `/dashboard/qr/download/a6?orientation=${orientation}`;
+    }
+    return SYMBOL_DOWNLOAD_PATH[format];
+  }
+
   async function download(format: QrDownloadFormat) {
     if (downloading) return;
     setDownloading(format);
 
     try {
-      const response = await fetch(DOWNLOAD_PATH[format]);
+      const response = await fetch(downloadPath(format));
       if (!response.ok) throw new Error(`download failed: ${response.status}`);
 
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;
-      anchor.download = filenameFrom(response) ?? `maed-qr.${format.toLowerCase()}`;
+      anchor.download =
+        filenameFrom(response) ??
+        (format === "A6"
+          ? `maed-a6-${orientation}.png`
+          : `maed-qr.${format.toLowerCase()}`);
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -150,63 +165,105 @@ export function QrView({
             </button>
           </div>
         ) : !published ? (
-          <div className="flex flex-col items-center gap-[7px] px-[18px] pt-[34px] pb-6 text-center">
-            <span className="mb-1 grid size-16 place-items-center rounded-full bg-[var(--maed-paper-dark)] text-[var(--maed-coffee-light)]">
-              <Lock className="size-7" aria-hidden />
-            </span>
-            <h2 className="font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
-              {qrCopy.lockedTitle}
-            </h2>
-            <p className="max-w-[280px] text-[13px] leading-[1.5] text-[var(--maed-muted)]">
-              {qrCopy.lockedBody}
-            </p>
-            <button
-              type="button"
-              onClick={openPublish}
-              className={`${primaryButton} mt-2 min-w-[220px]`}
-            >
-              {qrCopy.publishAction}
-            </button>
-            <Link
-              href="/dashboard/preview"
-              className={`${ghostButton} mt-2 min-w-[220px]`}
-            >
-              {qrCopy.previewAction}
-            </Link>
-          </div>
+          <>
+            <div className="flex flex-col items-center gap-[7px] px-[18px] pt-[34px] pb-6 text-center">
+              <span className="mb-1 grid size-16 place-items-center rounded-full bg-[var(--maed-paper-dark)] text-[var(--maed-coffee-light)]">
+                <Lock className="size-7" aria-hidden />
+              </span>
+              <h2 className="font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
+                {qrCopy.lockedTitle}
+              </h2>
+              <p className="max-w-[280px] text-[13px] leading-[1.5] text-[var(--maed-muted)]">
+                {qrCopy.lockedBody}
+              </p>
+              <button
+                type="button"
+                onClick={openPublish}
+                className={`${primaryButton} mt-2 min-w-[220px]`}
+              >
+                {qrCopy.publishAction}
+              </button>
+              <Link
+                href="/dashboard/preview"
+                className={`${ghostButton} mt-2 min-w-[220px]`}
+              >
+                {qrCopy.previewAction}
+              </Link>
+            </div>
+            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]">
+              <Info
+                className="mt-px size-[17px] shrink-0 text-[var(--maed-secondary-ink)]"
+                aria-hidden
+              />
+              <p>{qrCopy.lockedNote}</p>
+            </div>
+          </>
         ) : (
           <>
             <div className="mt-1.5 mb-3.5 flex flex-col items-center rounded-2xl border border-[var(--maed-border)] bg-white px-[18px] pt-4 pb-3.5 shadow-[0_1px_2px_rgba(31,26,23,0.06)]">
-              <div className="mb-2.5 flex w-full items-baseline justify-between gap-2.5">
-                <span className="inline-flex items-baseline gap-1 text-[#1f1a17]">
-                  <span className="font-[family-name:var(--font-display)] text-[18px] leading-none font-bold tracking-[-0.02em]">
-                    maed
-                  </span>
-                  <span className="font-[family-name:var(--font-ethiopic)] text-[10px] leading-none font-medium text-[var(--maed-accent-dark)]">
-                    ማዕድ
-                  </span>
+              <div className="mb-3 flex w-full items-center justify-between gap-3">
+                <span className="text-[10px] font-semibold tracking-[0.12em] text-[var(--maed-muted)] uppercase">
+                  {qrCopy.a6Label}
                 </span>
-                <span className="truncate text-right text-[11px] text-[#7a6a60]">
-                  {venueName}
-                </span>
+                <div
+                  role="group"
+                  aria-label={qrCopy.orientationLabel}
+                  className="inline-flex rounded-full border border-[var(--maed-border)] bg-[var(--maed-paper)] p-0.5"
+                >
+                  {ORIENTATIONS.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setOrientation(value)}
+                      aria-pressed={orientation === value}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                        orientation === value
+                          ? "bg-white text-[var(--maed-coffee)] shadow-[0_1px_2px_rgba(31,26,23,0.08)]"
+                          : "text-[var(--maed-muted)]"
+                      }`}
+                    >
+                      {qrCopy.orientations[value]}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div
-                aria-label="QR code preview"
                 role="img"
-                className="w-[min(220px,68%)] rounded-lg border border-[var(--maed-border)] bg-white p-2 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
-                dangerouslySetInnerHTML={{ __html: qrSvg }}
+                aria-label="QR code preview"
+                data-orientation={orientation}
+                className={`w-full [&>svg]:block [&>svg]:h-auto [&>svg]:w-full ${
+                  orientation === "portrait"
+                    ? "max-w-[230px]"
+                    : "max-w-[340px]"
+                }`}
+                dangerouslySetInnerHTML={{ __html: qrCards[orientation] }}
               />
 
-              <p className="mt-2.5 mb-px font-[family-name:var(--font-display)] text-base font-semibold text-[#1f1a17]">
-                {qrCopy.scanLabel}
-              </p>
-              <p className="text-center text-[10.5px] break-all text-[#7a6a60]">
-                {displayLink}
+              <p className="mt-3 mb-px text-center text-[10.5px] text-[#7a6a60]">
+                {qrCopy.a6Dimensions}
               </p>
             </div>
 
             <div className="mb-3.5 flex flex-col gap-2">
+              <a
+                href={downloadPath("A6")}
+                download
+                aria-label={qrCopy.a6Download}
+                aria-busy={downloading === "A6"}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void download("A6");
+                }}
+                className={`${primaryButton} w-full`}
+              >
+                {downloading === "A6" ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden />
+                ) : (
+                  <Download className="size-4" aria-hidden />
+                )}
+                {qrCopy.a6Download}
+              </a>
               <div className="flex gap-2">
                 <DownloadLink
                   format="SVG"
@@ -323,14 +380,14 @@ function DownloadLink({
   onDownload,
   className,
 }: {
-  format: QrDownloadFormat;
+  format: SymbolFormat;
   downloading: boolean;
   onDownload: () => void;
   className: string;
 }) {
   return (
     <a
-      href={DOWNLOAD_PATH[format]}
+      href={SYMBOL_DOWNLOAD_PATH[format]}
       download
       aria-label={qrCopy.downloadLabel(format)}
       aria-busy={downloading}

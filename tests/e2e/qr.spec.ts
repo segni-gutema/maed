@@ -191,6 +191,71 @@ test("SVG and PNG downloads encode the public URL and record qr_download", async
   }
 });
 
+test("A6 card downloads in portrait and landscape at 300 dpi", async ({
+  page,
+  context,
+}) => {
+  const { owner, venue } = await createOwnerWithVenue({
+    venue: {
+      name: "A6 Kitchen",
+      published: true,
+      slug: uniqueSlug("qr-a6"),
+    },
+  });
+  await signInAs(context, owner);
+  const publicUrl = `${e2eBaseUrl()}/m/${venue.slug}`;
+
+  await page.goto("/dashboard/qr");
+
+  const preview = page.getByRole("img", { name: "QR code preview" });
+  await expect(preview).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Portrait", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Landscape", exact: true }),
+  ).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("A6 · 105 × 148 mm · 300 dpi")).toBeVisible();
+
+  const portrait = await downloadFile(page, "Download A6 card");
+  expect(portrait.filename).toBe(`maed-${venue.slug}-a6-portrait.png`);
+  const portraitImage = PNG.sync.read(portrait.buffer);
+  expect(portraitImage.width).toBe(1240);
+  expect(portraitImage.height).toBe(1748);
+  expect(decodeQrPng(portrait.buffer)).toBe(publicUrl);
+  expect(
+    await page.evaluate(() => window.localStorage.getItem("qrDownloaded")),
+  ).toBe("true");
+
+  await page
+    .getByRole("button", { name: "Landscape", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Landscape", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  const landscape = await downloadFile(page, "Download A6 card");
+  expect(landscape.filename).toBe(`maed-${venue.slug}-a6-landscape.png`);
+  const landscapeImage = PNG.sync.read(landscape.buffer);
+  expect(landscapeImage.width).toBe(1748);
+  expect(landscapeImage.height).toBe(1240);
+  expect(decodeQrPng(landscape.buffer)).toBe(publicUrl);
+
+  await expect
+    .poll(async () => (await getFunnelEvents({ venueId: venue.id })).length)
+    .toBe(2);
+  const events = await getFunnelEvents({ venueId: venue.id });
+  expect(events.map((event) => event.event_type)).toEqual([
+    "qr_download",
+    "qr_download",
+  ]);
+  expect(events[0]).toMatchObject({
+    user_id: owner.id,
+    metadata: { format: "A6" },
+  });
+  expect(events[1]).toMatchObject({ metadata: { format: "A6" } });
+});
+
 test("unpublishing clears the local flag and locks the QR tab again", async ({
   page,
   context,
