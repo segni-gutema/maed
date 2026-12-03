@@ -1,11 +1,14 @@
 "use client";
 
+import { ghostButton, primaryButton, secondaryButton } from "./button-styles";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, Download, Info, Lock, WifiOff } from "lucide-react";
+import { Copy, Download, Info, Loader2, Lock, WifiOff } from "lucide-react";
 import { DashboardToast } from "./flash-toast";
 import { PublishSheet } from "./publish-sheet";
+import { SuccessSheet } from "./publish-success";
+import { SheetShell } from "./sheet";
 import { publishCopy, qrCopy } from "@/lib/copy";
 import type { QrDownloadFormat } from "@/lib/qr";
 
@@ -19,14 +22,13 @@ type Props = {
   qrSvg: string;
 };
 
-const buttonBase =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55";
-const primaryButton =
-  `${buttonBase} bg-[var(--maed-accent-dark)] text-white hover:bg-[#a33218]`;
-const secondaryButton =
-  `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
-const ghostButton =
-  `${buttonBase} bg-transparent text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
+type Sheet = "publish" | "success" | null;
+
+
+const DOWNLOAD_PATH: Record<QrDownloadFormat, string> = {
+  SVG: "/dashboard/qr/download/svg",
+  PNG: "/dashboard/qr/download/png",
+};
 
 export function QrView({
   venueName,
@@ -38,8 +40,10 @@ export function QrView({
   qrSvg,
 }: Props) {
   const router = useRouter();
-  const [publishing, setPublishing] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
   const [online, setOnline] = useState(true);
+  const [downloading, setDownloading] = useState<QrDownloadFormat | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const displayLink = publicUrl.replace(/^https?:\/\//, "");
@@ -63,31 +67,20 @@ export function QrView({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    if (!publishing) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [publishing]);
-
-  useEffect(() => {
-    if (!publishing) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setPublishing(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [publishing]);
-
   function openPublish() {
     if (items < 1) {
       setToast(publishCopy.gate);
       window.setTimeout(() => router.push("/dashboard/menu"), 1100);
       return;
     }
-    setPublishing(true);
+    setSheet("publish");
+  }
+
+  function closeSheet() {
+    if (sheetBusy) return;
+    // A first publish only re-renders the locked tab after a refresh.
+    if (sheet === "success") router.refresh();
+    setSheet(null);
   }
 
   async function copyLink() {
@@ -99,13 +92,35 @@ export function QrView({
     }
   }
 
-  function downloaded(format: QrDownloadFormat) {
+  async function download(format: QrDownloadFormat) {
+    if (downloading) return;
+    setDownloading(format);
+
     try {
-      window.localStorage.setItem("qrDownloaded", "true");
+      const response = await fetch(DOWNLOAD_PATH[format]);
+      if (!response.ok) throw new Error(`download failed: ${response.status}`);
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = filenameFrom(response) ?? `maed-qr.${format.toLowerCase()}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+      try {
+        window.localStorage.setItem("qrDownloaded", "true");
+      } catch {
+        // Storage can be unavailable in private modes; the flag is best-effort.
+      }
+      setToast(qrCopy.downloaded(format));
     } catch {
-      // Storage can be unavailable in private modes; the flag is best-effort.
+      setToast(qrCopy.downloadError);
+    } finally {
+      setDownloading(null);
     }
-    setToast(qrCopy.downloaded(format));
   }
 
   return (
@@ -115,43 +130,7 @@ export function QrView({
           {qrCopy.title}
         </h1>
 
-        {!published ? (
-          <>
-            <div className="flex flex-col items-center gap-[7px] px-[18px] pt-[34px] pb-6 text-center">
-              <span className="mb-1 grid size-16 place-items-center rounded-full bg-[var(--maed-paper-dark)] text-[var(--maed-coffee-light)]">
-                <Lock className="size-7" aria-hidden />
-              </span>
-              <h2 className="font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
-                {qrCopy.lockedTitle}
-              </h2>
-              <p className="max-w-[280px] text-[13px] leading-[1.5] text-[var(--maed-muted)]">
-                {qrCopy.lockedBody}
-              </p>
-              <button
-                type="button"
-                onClick={openPublish}
-                disabled={publishing}
-                className={`${primaryButton} mt-2 min-w-[220px]`}
-              >
-                {qrCopy.publishAction}
-              </button>
-              <Link
-                href="/dashboard/preview"
-                className={`${ghostButton} mt-2 min-w-[220px]`}
-              >
-                {qrCopy.previewAction}
-              </Link>
-            </div>
-
-            <div className="flex items-start gap-2.5 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]">
-              <Info
-                className="mt-px size-[17px] shrink-0 text-[var(--maed-secondary-ink)]"
-                aria-hidden
-              />
-              <div>{qrCopy.lockedNote}</div>
-            </div>
-          </>
-        ) : !online ? (
+        {!online ? (
           <div className="flex flex-col items-center gap-[7px] px-[18px] pt-[34px] pb-6 text-center">
             <span className="mb-1 grid size-16 place-items-center rounded-full bg-[var(--maed-paper-dark)] text-[var(--maed-coffee-light)]">
               <WifiOff className="size-7" aria-hidden />
@@ -169,6 +148,31 @@ export function QrView({
             >
               {qrCopy.tryAgain}
             </button>
+          </div>
+        ) : !published ? (
+          <div className="flex flex-col items-center gap-[7px] px-[18px] pt-[34px] pb-6 text-center">
+            <span className="mb-1 grid size-16 place-items-center rounded-full bg-[var(--maed-paper-dark)] text-[var(--maed-coffee-light)]">
+              <Lock className="size-7" aria-hidden />
+            </span>
+            <h2 className="font-[family-name:var(--font-display)] text-[23px] leading-[1.15] font-semibold">
+              {qrCopy.lockedTitle}
+            </h2>
+            <p className="max-w-[280px] text-[13px] leading-[1.5] text-[var(--maed-muted)]">
+              {qrCopy.lockedBody}
+            </p>
+            <button
+              type="button"
+              onClick={openPublish}
+              className={`${primaryButton} mt-2 min-w-[220px]`}
+            >
+              {qrCopy.publishAction}
+            </button>
+            <Link
+              href="/dashboard/preview"
+              className={`${ghostButton} mt-2 min-w-[220px]`}
+            >
+              {qrCopy.previewAction}
+            </Link>
           </div>
         ) : (
           <>
@@ -206,14 +210,14 @@ export function QrView({
               <div className="flex gap-2">
                 <DownloadLink
                   format="SVG"
-                  href="/dashboard/qr/download/svg"
-                  onDownload={() => downloaded("SVG")}
+                  downloading={downloading === "SVG"}
+                  onDownload={() => void download("SVG")}
                   className={`${secondaryButton} flex-1`}
                 />
                 <DownloadLink
                   format="PNG"
-                  href="/dashboard/qr/download/png"
-                  onDownload={() => downloaded("PNG")}
+                  downloading={downloading === "PNG"}
+                  onDownload={() => void download("PNG")}
                   className={`${secondaryButton} flex-1`}
                 />
               </div>
@@ -248,7 +252,7 @@ export function QrView({
               />
               <div>
                 <strong className="text-[var(--maed-coffee)]">
-                  Print shop tip:
+                  {qrCopy.printTipLabel}
                 </strong>{" "}
                 {qrCopy.printTip}
               </div>
@@ -257,40 +261,50 @@ export function QrView({
         )}
       </div>
 
-      {publishing ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <button
-            type="button"
-            aria-label="Close"
-            tabIndex={-1}
-            onClick={() => setPublishing(false)}
-            className="absolute inset-0 bg-[rgba(31,26,23,0.46)] backdrop-blur-[2px]"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={publishCopy.modal.title}
-            className="maed-sheet-in relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[22px] bg-[var(--maed-paper)] shadow-[0_-16px_50px_rgba(0,0,0,0.24)]"
-          >
-            <div className="mx-auto mt-2.5 h-1 w-[38px] shrink-0 rounded-full bg-[var(--maed-border-strong)]" />
-            <PublishSheet
-              categories={categories}
-              items={items}
-              link={displayLink}
-              showPermanentWarning={!hasPublishedBefore}
-              onClose={() => setPublishing(false)}
-              onGate={() => {
-                setPublishing(false);
-                router.push("/dashboard/menu");
-              }}
-              onPublished={(result) => {
-                setPublishing(false);
-                if (!result.firstPublish) setToast(publishCopy.republishToast);
+      {sheet === "publish" ? (
+        <SheetShell
+          label={publishCopy.modal.title}
+          onClose={closeSheet}
+          dismissible={!sheetBusy}
+        >
+          <PublishSheet
+            categories={categories}
+            items={items}
+            link={displayLink}
+            showPermanentWarning={!hasPublishedBefore}
+            onClose={closeSheet}
+            onGate={() => {
+              setSheet(null);
+              router.push("/dashboard/menu");
+            }}
+            onPublished={(result) => {
+              setSheetBusy(false);
+              if (result.firstPublish) {
+                setSheet("success");
+              } else {
+                setSheet(null);
+                setToast(publishCopy.republishToast);
                 router.refresh();
-              }}
-            />
-          </div>
-        </div>
+              }
+            }}
+            onBusyChange={setSheetBusy}
+          />
+        </SheetShell>
+      ) : null}
+
+      {sheet === "success" ? (
+        <SheetShell
+          label={publishCopy.success.title}
+          onClose={closeSheet}
+        >
+          <SuccessSheet
+            link={displayLink}
+            onCopy={() => void copyLink()}
+            onQr={closeSheet}
+            onPreview={() => router.push("/dashboard/preview")}
+            onBack={() => router.push("/dashboard")}
+          />
+        </SheetShell>
       ) : null}
 
       {toast ? <DashboardToast message={toast} /> : null}
@@ -298,26 +312,39 @@ export function QrView({
   );
 }
 
+function filenameFrom(response: Response): string | null {
+  const disposition = response.headers.get("Content-Disposition");
+  return /filename="([^"]+)"/.exec(disposition ?? "")?.[1] ?? null;
+}
+
 function DownloadLink({
   format,
-  href,
+  downloading,
   onDownload,
   className,
 }: {
   format: QrDownloadFormat;
-  href: string;
+  downloading: boolean;
   onDownload: () => void;
   className: string;
 }) {
   return (
     <a
-      href={href}
+      href={DOWNLOAD_PATH[format]}
       download
       aria-label={qrCopy.downloadLabel(format)}
-      onClick={onDownload}
+      aria-busy={downloading}
+      onClick={(event) => {
+        event.preventDefault();
+        onDownload();
+      }}
       className={className}
     >
-      <Download className="size-4" aria-hidden />
+      {downloading ? (
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+      ) : (
+        <Download className="size-4" aria-hidden />
+      )}
       {format}
     </a>
   );

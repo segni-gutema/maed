@@ -1,3 +1,5 @@
+import type { QrDownloadFormat } from "./qr";
+
 /**
  * Approved product copy. Source of truth: `proposal/screen-flows` §11 and
  * `proposal/marketing-legal-copy` §2. Do not invent alternate wording.
@@ -289,11 +291,9 @@ export const qrCopy = {
     "Your QR code points to your public menu. It starts working when you publish.",
   publishAction: "Publish menu",
   previewAction: "Preview menu",
-  lockedNote: "After publishing you can download SVG and PNG files.",
   scanLabel: "Scan for menu",
   copyLink: "Copy menu link",
-  formats: { svg: "SVG", png: "PNG" },
-  downloadLabel: (format: "SVG" | "PNG") => `Download ${format}`,
+  downloadLabel: (format: QrDownloadFormat) => `Download ${format}`,
   instructionTitle: "Test it before you print",
   instruction: [
     "Open your phone camera.",
@@ -302,9 +302,11 @@ export const qrCopy = {
   ],
   permanence:
     "Printed QR codes are permanent. If you unpublish, they stop working.",
+  printTipLabel: "Print shop tip:",
   printTip:
     "Ask for 300dpi on thick matte paper. The A6 card is sized for a table tent.",
-  downloaded: (format: "SVG" | "PNG") => `${format} downloaded`,
+  downloaded: (format: QrDownloadFormat) => `${format} downloaded`,
+  downloadError: "Couldn't download. Check your connection and try again.",
   offlineTitle: "You're offline",
   offlineBody: "Couldn't load. Check your connection and try again.",
   tryAgain: "Try again",

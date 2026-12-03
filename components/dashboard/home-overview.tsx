@@ -9,11 +9,12 @@ import {
   Check,
   ChevronRight,
   Copy,
-  QrCode,
 } from "lucide-react";
 import { menuSummary } from "@/lib/category";
 import { homeCopy, publishCopy } from "@/lib/copy";
 import { PublishSheet } from "./publish-sheet";
+import { SuccessSheet } from "./publish-success";
+import { SheetShell } from "./sheet";
 
 type Props = {
   publicUrl: string;
@@ -39,8 +40,6 @@ const primaryButton =
   `${buttonBase} bg-[var(--maed-accent-dark)] text-white hover:bg-[#a33218]`;
 const secondaryButton =
   `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
-const ghostButton =
-  `${buttonBase} bg-transparent text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
@@ -56,6 +55,7 @@ export function HomeOverview({
   const router = useRouter();
   const [isPublished, setIsPublished] = useState(published);
   const [modal, setModal] = useState<Modal>(null);
+  const [sheetBusy, setSheetBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,17 +64,10 @@ export function HomeOverview({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  // The publish sheet owns its own Escape handling while a submit is in
+  // flight; only the success step needs one from the page.
   useEffect(() => {
-    if (!modal) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [modal]);
-
-  useEffect(() => {
-    if (!modal) return;
+    if (modal !== "success") return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setModal(null);
     }
@@ -159,6 +152,7 @@ export function HomeOverview({
   }
 
   function closeModal() {
+    if (sheetBusy) return;
     setModal(null);
   }
 
@@ -321,44 +315,34 @@ export function HomeOverview({
       )}
 
       {modal ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
-          <button
-            type="button"
-            aria-label="Close"
-            tabIndex={-1}
-            onClick={closeModal}
-            className="absolute inset-0 bg-[rgba(31,26,23,0.46)] backdrop-blur-[2px]"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              modal === "publish" ? publishCopy.modal.title : publishCopy.success.title
-            }
-            className="maed-sheet-in relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[22px] bg-[var(--maed-paper)] shadow-[0_-16px_50px_rgba(0,0,0,0.24)]"
-          >
-            <div className="mx-auto mt-2.5 h-1 w-[38px] shrink-0 rounded-full bg-[var(--maed-border-strong)]" />
-            {modal === "publish" ? (
-              <PublishSheet
-                categories={categories}
-                items={items}
-                link={displayLink}
-                showPermanentWarning={!hasPublishedBefore}
-                onClose={closeModal}
-                onGate={handlePublishGate}
-                onPublished={handlePublished}
-              />
-            ) : (
-              <SuccessSheet
-                link={displayLink}
-                onCopy={() => void copyLink()}
-                onQr={() => finishSuccess("/dashboard/qr")}
-                onPreview={() => finishSuccess("/dashboard/preview")}
-                onBack={() => finishSuccess()}
-              />
-            )}
-          </div>
-        </div>
+        <SheetShell
+          label={
+            modal === "publish" ? publishCopy.modal.title : publishCopy.success.title
+          }
+          onClose={closeModal}
+          dismissible={!sheetBusy}
+        >
+          {modal === "publish" ? (
+            <PublishSheet
+              categories={categories}
+              items={items}
+              link={displayLink}
+              showPermanentWarning={!hasPublishedBefore}
+              onClose={closeModal}
+              onGate={handlePublishGate}
+              onPublished={handlePublished}
+              onBusyChange={setSheetBusy}
+            />
+          ) : (
+            <SuccessSheet
+              link={displayLink}
+              onCopy={() => void copyLink()}
+              onQr={() => finishSuccess("/dashboard/qr")}
+              onPreview={() => finishSuccess("/dashboard/preview")}
+              onBack={() => finishSuccess()}
+            />
+          )}
+        </SheetShell>
       ) : null}
 
       {toast ? (
@@ -465,64 +449,5 @@ function MenuSummaryCard({
         aria-hidden
       />
     </button>
-  );
-}
-
-function SuccessSheet({
-  link,
-  onCopy,
-  onQr,
-  onPreview,
-  onBack,
-}: {
-  link: string;
-  onCopy: () => void;
-  onQr: () => void;
-  onPreview: () => void;
-  onBack: () => void;
-}) {
-  return (
-    <div className="flex flex-col items-center px-5 pt-4 text-center">
-      <span className="grid size-[62px] place-items-center rounded-full bg-[var(--maed-live-bg)] text-[var(--maed-live)]">
-        <Check className="size-[29px]" aria-hidden />
-      </span>
-      <h2 className="mt-0.5 mb-1 font-[family-name:var(--font-display)] text-[27px] leading-[1.15] font-semibold">
-        {publishCopy.success.title}
-      </h2>
-      <p className="max-w-[280px] text-[13px] text-[var(--maed-muted)]">
-        {publishCopy.success.subtitle}
-      </p>
-
-      <div className="mt-3 mb-1 flex min-h-11 w-full items-center gap-1.5 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper)] py-1.5 pr-1.5 pl-3">
-        <span className="min-w-0 flex-1 truncate text-left text-[12.5px] text-[var(--maed-coffee-light)]">
-          {link}
-        </span>
-        <button
-          type="button"
-          onClick={onCopy}
-          aria-label={homeCopy.copyLink}
-          className="inline-grid size-[34px] shrink-0 place-items-center rounded-full text-[var(--maed-accent-dark)] hover:bg-[var(--maed-paper-dark)]"
-        >
-          <Copy className="size-[17px]" aria-hidden />
-        </button>
-      </div>
-
-      <div className="flex w-full flex-col gap-2 pt-2.5 pb-[calc(14px+env(safe-area-inset-bottom))]">
-        <button type="button" onClick={onQr} className={`${primaryButton} w-full`}>
-          <QrCode className="size-[17px]" aria-hidden />
-          {publishCopy.success.ctaQr}
-        </button>
-        <button
-          type="button"
-          onClick={onPreview}
-          className={`${secondaryButton} w-full`}
-        >
-          {publishCopy.success.ctaPreview}
-        </button>
-        <button type="button" onClick={onBack} className={`${ghostButton} w-full`}>
-          {publishCopy.success.ctaBack}
-        </button>
-      </div>
-    </div>
   );
 }

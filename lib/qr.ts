@@ -22,13 +22,6 @@ export function publicMenuUrl(origin: string, slug: string): string {
   return `${origin.replace(/\/+$/, "")}/m/${slug}`;
 }
 
-/** `qr_download` metadata is the format only; UTM is attached separately. */
-export function qrDownloadMetadata(
-  format: QrDownloadFormat,
-): { format: QrDownloadFormat } {
-  return { format };
-}
-
 export type QrSvg = {
   markup: string;
   moduleCount: number;

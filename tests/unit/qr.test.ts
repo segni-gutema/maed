@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
   QR_QUIET_ZONE_MODULES,
   publicMenuUrl,
-  qrDownloadMetadata,
   renderQrPng,
   renderQrSvg,
 } from "@/lib/qr";
@@ -78,9 +77,3 @@ describe("renderQrSvg", () => {
   });
 });
 
-describe("qrDownloadMetadata", () => {
-  it("records only the downloaded format", () => {
-    expect(qrDownloadMetadata("SVG")).toEqual({ format: "SVG" });
-    expect(qrDownloadMetadata("PNG")).toEqual({ format: "PNG" });
-  });
-});

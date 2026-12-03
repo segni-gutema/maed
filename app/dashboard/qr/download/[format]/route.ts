@@ -3,23 +3,33 @@ import { logFunnelEvent } from "@/app/lib/funnel";
 import { siteUrl } from "@/app/lib/public-menu/site-url";
 import {
   publicMenuUrl,
-  qrDownloadMetadata,
   renderQrPng,
   renderQrSvg,
   type QrDownloadFormat,
 } from "@/lib/qr";
 
-// Downloads depend on the session and must never be cached by a shared layer.
-// The request-time session read is what keeps this route dynamic.
-
-const FORMAT_BY_SEGMENT: Record<string, QrDownloadFormat> = {
-  svg: "SVG",
-  png: "PNG",
+type DownloadFormat = {
+  format: QrDownloadFormat;
+  extension: "svg" | "png";
+  contentType: string;
+  render: (url: string) => Promise<BodyInit>;
 };
 
-function notFound(): Response {
-  return new Response("Not found", { status: 404 });
-}
+const FORMATS: Record<string, DownloadFormat> = {
+  svg: {
+    format: "SVG",
+    extension: "svg",
+    contentType: "image/svg+xml; charset=utf-8",
+    render: async (url) => (await renderQrSvg(url)).markup,
+  },
+  png: {
+    format: "PNG",
+    extension: "png",
+    contentType: "image/png",
+    render: async (url) =>
+      new Blob([new Uint8Array(await renderQrPng(url))], { type: "image/png" }),
+  },
+};
 
 /**
  * Streams the generated QR asset and records `qr_download`. The event carries
@@ -31,37 +41,30 @@ export async function GET(
   { params }: { params: Promise<{ format: string }> },
 ) {
   const { format: segment } = await params;
-  const format = FORMAT_BY_SEGMENT[segment];
-  if (!format) return notFound();
+  const download = FORMATS[segment];
+  if (!download) return new Response("Not found", { status: 404 });
 
   const session = await getSession();
   if (!session) return new Response("Unauthorized", { status: 401 });
 
   const venue = await getOwnedVenue(session.user.id);
-  if (!venue) return notFound();
+  if (!venue) return new Response("Not found", { status: 404 });
   if (!venue.publishedAt) {
     return new Response("Publish your menu first", { status: 409 });
   }
 
-  const url = publicMenuUrl(siteUrl(), venue.slug);
-  const filename = `maed-${venue.slug}-qr.${segment}`;
-
-  const body =
-    format === "SVG"
-      ? (await renderQrSvg(url)).markup
-      : new Uint8Array(await renderQrPng(url));
+  const body = await download.render(publicMenuUrl(siteUrl(), venue.slug));
 
   await logFunnelEvent("qr_download", {
     venueId: venue.id,
     userId: session.user.id,
-    ...qrDownloadMetadata(format),
+    format: download.format,
   });
 
   return new Response(body, {
     headers: {
-      "Content-Type":
-        format === "SVG" ? "image/svg+xml; charset=utf-8" : "image/png",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Type": download.contentType,
+      "Content-Disposition": `attachment; filename="maed-${venue.slug}-qr.${download.extension}"`,
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

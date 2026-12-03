@@ -1,33 +1,16 @@
 import { readFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
-import { getFunnelEvents, query } from "../helpers/db";
+import { getFunnelEvents } from "../helpers/db";
 import { e2eBaseUrl } from "../helpers/env";
 import {
   createOwnerWithVenue,
   signInAs,
 } from "../helpers/owner";
+import { insertCategory, insertItem } from "../helpers/menu";
 import { uniqueSlug } from "../helpers/slug";
 
-async function insertCategory(venueId: string, name = "Mains") {
-  const id = randomUUID();
-  await query(
-    `insert into "category" (id, venue_id, name, sort_order)
-     values ($1, $2, $3, 0)`,
-    [id, venueId, name],
-  );
-  return id;
-}
-
-async function insertItem(categoryId: string, name = "Doro Wat") {
-  await query(
-    `insert into "item" (id, category_id, name, price_santim, sort_order)
-     values ($1, $2, $3, 38000, 0)`,
-    [randomUUID(), categoryId, name],
-  );
-}
 
 /**
  * Rebuilds the QR matrix from the exported SVG (unit squares with a four
@@ -277,12 +260,17 @@ test("unpublished venues keep items for the publish gate", async ({
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Publish now" }).click();
 
-  // Publishing from the locked QR tab reveals the QR without leaving the tab.
+  // The approved success step appears over the QR tab, then reveals the QR.
+  await expect(
+    page.getByRole("heading", { name: "You're live." }),
+  ).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "Get your QR code" }).click();
   await expect(
     page.getByRole("heading", { name: "Publish your menu first" }),
-  ).toHaveCount(0, { timeout: 10_000 });
+  ).toHaveCount(0);
   await expect(page.getByText("Scan for menu")).toBeVisible();
   await expect
     .poll(async () => (await getFunnelEvents({ venueId: owner.venue.id })).length)
     .toBe(1);
 });
+

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { primaryButton, secondaryButton } from "./button-styles";
+import { useEffect, useState } from "react";
 import { AlertCircle, Check, Info, Loader2, Rocket } from "lucide-react";
 import { publishVenueAction } from "@/app/dashboard/publish-actions";
 import { menuSummary } from "@/lib/category";
@@ -12,12 +13,6 @@ import { publishCopy } from "@/lib/copy";
  * submit state, the minimum 850 ms spinner and the server error copy.
  */
 
-const buttonBase =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55";
-const primaryButton =
-  `${buttonBase} bg-[var(--maed-accent-dark)] text-white hover:bg-[#a33218]`;
-const secondaryButton =
-  `${buttonBase} border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]`;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -31,6 +26,8 @@ type Props = {
   onClose: () => void;
   onGate: () => void;
   onPublished: (result: { firstPublish: boolean }) => void;
+  /** Lets the sheet shell block dismissal while a publish is in flight. */
+  onBusyChange?: (busy: boolean) => void;
 };
 
 export function PublishSheet({
@@ -41,9 +38,23 @@ export function PublishSheet({
   onClose,
   onGate,
   onPublished,
+  onBusyChange,
 }: Props) {
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Escape closes the sheet only when no publish is in flight.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !publishing) onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [publishing, onClose]);
+
+  useEffect(() => {
+    onBusyChange?.(publishing);
+  }, [publishing, onBusyChange]);
 
   async function confirm() {
     if (publishing) return;

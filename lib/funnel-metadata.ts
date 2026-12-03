@@ -1,4 +1,5 @@
 import type { UtmAttribution } from "@/lib/utm";
+import type { QrDownloadFormat } from "@/lib/qr";
 import type { FunnelEventType } from "@/app/db/schema/funnel";
 
 export type FunnelMetadataInput = {
@@ -7,7 +8,7 @@ export type FunnelMetadataInput = {
   /** Menu link for `venue_created`. */
   slug?: string;
   /** Downloaded asset for `qr_download`. */
-  format?: "SVG" | "PNG";
+  format?: QrDownloadFormat;
   utm?: UtmAttribution | null;
 };
 
