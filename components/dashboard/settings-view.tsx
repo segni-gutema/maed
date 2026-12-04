@@ -46,6 +46,7 @@ import {
   type VenueSettingsField,
 } from "@/app/dashboard/settings/actions";
 import { authClient } from "@/app/lib/auth-client";
+import { GOOGLE_REAUTH_AUTHORIZATION_PARAMS } from "@/lib/google-reauth-params";
 import {
   authCopy,
   deleteAccountCopy,
@@ -492,6 +493,10 @@ function DeleteAccountSheet({
         provider: "google",
         callbackURL: "/dashboard/settings?reauth=google",
         errorCallbackURL: "/dashboard/settings?reauth=error",
+        // Force a fresh Google authentication so the callback returns a new
+        // `auth_time`; a silent redirect over an existing Google session is
+        // rejected by the completion action.
+        additionalParams: { ...GOOGLE_REAUTH_AUTHORIZATION_PARAMS },
       });
       if (authError) setError(deleteAccountCopy.reauth.error);
     } catch {

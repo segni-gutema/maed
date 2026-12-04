@@ -31,6 +31,12 @@ import {
   verifyDeletionProof,
   verifyGoogleReauthChallenge,
 } from "@/lib/account-deletion";
+import { verifyGoogleReauthEvidence } from "@/lib/google-reauth";
+import {
+  clearPasswordReauthFailures,
+  isPasswordReauthThrottled,
+  recordPasswordReauthFailure,
+} from "@/lib/reauth-throttle";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 export type ReauthResult = ActionResult;
@@ -54,20 +60,24 @@ function clearAuthCookies(store: Awaited<ReturnType<typeof cookies>>): void {
   }
 }
 
-async function rememberDeletionReauth(userId: string): Promise<ReauthResult> {
+async function rememberDeletionReauth(
+  userId: string,
+  sessionId: string,
+): Promise<ReauthResult> {
   const secret = authSecret();
   if (!secret) throw new Error("BETTER_AUTH_SECRET is not configured");
 
   const store = await cookies();
   store.set(
     DELETE_ACCOUNT_REAUTH_COOKIE,
-    createDeletionProof(userId, secret),
+    createDeletionProof(userId, sessionId, secret),
     {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: Math.floor(DELETE_ACCOUNT_REAUTH_TTL_MS / 1000),
+      expires: new Date(Date.now() + DELETE_ACCOUNT_REAUTH_TTL_MS),
     },
   );
 
@@ -93,6 +103,10 @@ export async function verifyDeletionPasswordAction(
     return { ok: false, error: deleteAccountCopy.reauth.error };
   }
 
+  if (await isPasswordReauthThrottled(session.user.id)) {
+    return { ok: false, error: deleteAccountCopy.reauth.error };
+  }
+
   try {
     await auth.api.verifyPassword({
       body: { password },
@@ -100,22 +114,28 @@ export async function verifyDeletionPasswordAction(
     });
   } catch (error) {
     if (error instanceof APIError && error.body?.code === "INVALID_PASSWORD") {
+      // A failed attempt never mints a proof and counts toward the per-user
+      // throttle so the password cannot be brute-forced through this action.
+      await recordPasswordReauthFailure(session.user.id);
       return { ok: false, error: deleteAccountCopy.reauth.error };
     }
     console.error("[account-deletion] password re-authentication failed", error);
     return { ok: false, error: deleteAccountCopy.reauth.error };
   }
 
+  await clearPasswordReauthFailures(session.user.id);
+
   try {
-    return await rememberDeletionReauth(session.user.id);
+    return await rememberDeletionReauth(session.user.id, session.session.id);
   } catch (error) {
     return reauthFailure(error);
   }
 }
 
 /**
- * Starts the Google redirect. The challenge cookie is scoped to this user and
- * the completion step only trusts a session created after it was issued.
+ * Starts the Google redirect. The challenge cookie binds the redirect to this
+ * user; completion additionally requires fresh provider-issued `auth_time`
+ * evidence, not merely a new session.
  */
 export async function startGoogleDeletionReauthAction(): Promise<ReauthResult> {
   const session = await requireDashboard("/dashboard/settings");
@@ -138,6 +158,7 @@ export async function startGoogleDeletionReauthAction(): Promise<ReauthResult> {
       secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: Math.floor(GOOGLE_REAUTH_CHALLENGE_TTL_MS / 1000),
+      expires: new Date(Date.now() + GOOGLE_REAUTH_CHALLENGE_TTL_MS),
     },
   );
 
@@ -145,9 +166,10 @@ export async function startGoogleDeletionReauthAction(): Promise<ReauthResult> {
 }
 
 /**
- * Step 1 for Google accounts. The OAuth callback creates a new session after
- * the challenge was issued, so a direct POST with an old session cannot mint
- * the deletion proof.
+ * Step 1 for Google accounts. A new Better Auth session is not enough: the
+ * flow must have been started by this user, the session must be new, and the
+ * linked Google account's provider-issued ID token must carry an `auth_time`
+ * inside the challenge window. Missing or stale provider evidence fails closed.
  */
 export async function completeGoogleDeletionReauthAction(): Promise<ReauthResult> {
   const session = await requireDashboard("/dashboard/settings");
@@ -163,7 +185,27 @@ export async function completeGoogleDeletionReauthAction(): Promise<ReauthResult
     session.user.id,
     authSecret(),
   );
+
+  // Consume the challenge whether or not it is valid so it cannot be replayed
+  // to mint more than one deletion proof.
+  store.delete(DELETE_ACCOUNT_GOOGLE_COOKIE);
+
   if (!challenge) {
+    return { ok: false, error: deleteAccountCopy.reauth.error };
+  }
+
+  const [googleAccount] = await db
+    .select({ idToken: account.idToken, accountId: account.accountId })
+    .from(account)
+    .where(
+      and(
+        eq(account.userId, session.user.id),
+        eq(account.providerId, "google"),
+      ),
+    )
+    .limit(1);
+
+  if (!googleAccount) {
     return { ok: false, error: deleteAccountCopy.reauth.error };
   }
 
@@ -177,10 +219,18 @@ export async function completeGoogleDeletionReauthAction(): Promise<ReauthResult
     return { ok: false, error: deleteAccountCopy.reauth.error };
   }
 
+  const recentGoogleAuth = await verifyGoogleReauthEvidence({
+    idToken: googleAccount.idToken,
+    accountId: googleAccount.accountId,
+    challengeIssuedAt: challenge.issuedAt,
+    clientId: process.env.GOOGLE_CLIENT_ID,
+  });
+  if (!recentGoogleAuth) {
+    return { ok: false, error: deleteAccountCopy.reauth.error };
+  }
+
   try {
-    const result = await rememberDeletionReauth(session.user.id);
-    if (result.ok) store.delete(DELETE_ACCOUNT_GOOGLE_COOKIE);
-    return result;
+    return await rememberDeletionReauth(session.user.id, session.session.id);
   } catch (error) {
     return reauthFailure(error);
   }
@@ -207,7 +257,14 @@ export async function deleteAccountAction(
 
   const store = await cookies();
   const proof = store.get(DELETE_ACCOUNT_REAUTH_COOKIE)?.value;
-  if (!verifyDeletionProof(proof, session.user.id, authSecret())) {
+  if (
+    !verifyDeletionProof(
+      proof,
+      session.user.id,
+      session.session.id,
+      authSecret(),
+    )
+  ) {
     return { ok: false, error: deleteAccountCopy.reauth.error };
   }
 

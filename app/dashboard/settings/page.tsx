@@ -38,6 +38,7 @@ export default async function DashboardSettingsPage({
   const deletionVerified = verifyDeletionProof(
     proof,
     session.user.id,
+    session.session.id,
     authSecret(),
   );
 

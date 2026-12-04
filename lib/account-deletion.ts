@@ -12,15 +12,17 @@ export function authSecret(): string {
 /**
  * A short-lived proof that the owner just re-authenticated. The final delete
  * action requires it, so a stale signed-in session cannot remove an account on
- * its own. It is bound to the user id and expires quickly.
+ * its own. It is bound to both the user id and the session id, so a proof
+ * copied into another session cannot be replayed, and it expires quickly.
  */
 export function createDeletionProof(
   userId: string,
+  sessionId: string,
   secret: string,
   now: number = Date.now(),
 ): string {
   const expiresAt = now + DELETE_ACCOUNT_REAUTH_TTL_MS;
-  const payload = `${userId}:${expiresAt}`;
+  const payload = `${userId}:${sessionId}:${expiresAt}`;
   const signature = sign(payload, secret);
 
   return `${payload}:${signature}`;
@@ -29,21 +31,25 @@ export function createDeletionProof(
 export function verifyDeletionProof(
   value: string | undefined,
   userId: string,
+  sessionId: string,
   secret: string,
   now: number = Date.now(),
 ): boolean {
   if (!value || !secret) return false;
 
   const parts = value.split(":");
-  if (parts.length !== 3) return false;
+  if (parts.length !== 4) return false;
 
-  const [proofUserId, rawExpiresAt, signature] = parts;
-  if (proofUserId !== userId) return false;
+  const [proofUserId, proofSessionId, rawExpiresAt, signature] = parts;
+  if (proofUserId !== userId || proofSessionId !== sessionId) return false;
 
   const expiresAt = Number(rawExpiresAt);
   if (!Number.isFinite(expiresAt) || expiresAt <= now) return false;
 
-  const expected = sign(`${proofUserId}:${rawExpiresAt}`, secret);
+  const expected = sign(
+    `${proofUserId}:${proofSessionId}:${rawExpiresAt}`,
+    secret,
+  );
   const actualBuffer = Buffer.from(signature);
   const expectedBuffer = Buffer.from(expected);
 

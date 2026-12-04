@@ -1,9 +1,36 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import { getRetiredSlug, query } from "../helpers/db";
-import { createOwnerWithVenue, createVenue, signInAs } from "../helpers/owner";
+import {
+  createOwnerWithVenue,
+  createVenue,
+  signInAs,
+} from "../helpers/owner";
+import { authSecret, e2eBaseUrl } from "../helpers/env";
 import { uniqueSlug } from "../helpers/slug";
+import {
+  createDeletionProof,
+  createGoogleReauthChallenge,
+  DELETE_ACCOUNT_GOOGLE_COOKIE,
+  DELETE_ACCOUNT_REAUTH_COOKIE,
+} from "@/lib/account-deletion";
 import { deleteAccountCopy } from "@/lib/copy";
+import { PASSWORD_REAUTH_MAX_FAILURES } from "@/lib/reauth-throttle-config";
+
+const PROOF_COOKIE = DELETE_ACCOUNT_REAUTH_COOKIE;
+
+async function hasCookie(
+  context: BrowserContext,
+  name: string,
+): Promise<boolean> {
+  return (await context.cookies()).some((cookie) => cookie.name === name);
+}
 
 let clientIp = "127.0.0.1";
 test.beforeEach(async ({ context }) => {
@@ -152,6 +179,7 @@ test("owner re-authenticates, types DELETE and removes the account atomically", 
   expect(
     cookies.some((cookie) => cookie.name.includes("better-auth.session_token")),
   ).toBe(false);
+  expect(cookies.some((cookie) => cookie.name === PROOF_COOKIE)).toBe(false);
 
   const publicMenu = await page.goto(`/m/${slug}`);
   expect(publicMenu?.status()).toBe(404);
@@ -184,6 +212,7 @@ test("owner re-authenticates, types DELETE and removes the account atomically", 
 test("a failed or cancelled re-authentication deletes nothing", async ({
   page,
   request,
+  context,
 }) => {
   const account = await createPasswordAccount(request);
   const venue = await createVenue({
@@ -203,6 +232,9 @@ test("a failed or cancelled re-authentication deletes nothing", async ({
     deleteAccountCopy.reauth.error,
   );
 
+  // A failed password attempt must not mint a deletion proof.
+  expect(await hasCookie(context, PROOF_COOKIE)).toBe(false);
+
   await reauth.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -211,6 +243,49 @@ test("a failed or cancelled re-authentication deletes nothing", async ({
   ).toHaveLength(1);
   expect(
     await query(`select id from "user" where id = $1`, [account.userId]),
+  ).toHaveLength(1);
+});
+
+test("repeated failed password attempts are throttled and never issue a proof", async ({
+  page,
+  request,
+  context,
+}) => {
+  const account = await createPasswordAccount(request);
+  const venue = await createVenue({
+    ownerId: account.userId,
+    published: false,
+    name: "Throttled Kitchen",
+  });
+
+  await signInWithEmail(page, account.email, account.password);
+  await page.goto("/dashboard/settings");
+
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const reauth = page.getByRole("dialog", { name: "Confirm your password" });
+  await reauth.getByLabel("Current password").fill("wrong-password");
+
+  for (let attempt = 0; attempt < PASSWORD_REAUTH_MAX_FAILURES; attempt += 1) {
+    await reauth.getByRole("button", { name: "Continue" }).click();
+    await expect(reauth.getByRole("button", { name: "Continue" })).toBeEnabled();
+  }
+
+  const [limit] = await query<{ count: number }>(
+    `select count from "rate_limit" where key = $1`,
+    [`account-deletion-password:${account.userId}`],
+  );
+  expect(limit?.count).toBeGreaterThanOrEqual(PASSWORD_REAUTH_MAX_FAILURES);
+
+  // Even the correct password is rejected while the user is throttled.
+  await reauth.getByLabel("Current password").fill(account.password);
+  await reauth.getByRole("button", { name: "Continue" }).click();
+  await expect(reauth.getByRole("alert")).toHaveText(
+    deleteAccountCopy.reauth.error,
+  );
+  expect(await hasCookie(context, PROOF_COOKIE)).toBe(false);
+
+  expect(
+    await query(`select id from "venue" where id = $1`, [venue.id]),
   ).toHaveLength(1);
 });
 
@@ -274,6 +349,118 @@ test("a Google-only owner is asked to continue with Google", async ({
     reauth.getByRole("button", { name: "Continue with Google" }),
   ).toBeVisible();
 
+  expect(
+    await query(`select id from "venue" where id = $1`, [venue.id]),
+  ).toHaveLength(1);
+});
+
+test("a Google re-auth without fresh provider evidence is rejected", async ({
+  page,
+  context,
+}) => {
+  const { owner, venue } = await createOwnerWithVenue({
+    venue: { published: false, name: "Stale Google Kitchen" },
+  });
+  await query(
+    `insert into "account" (id, account_id, provider_id, user_id, created_at, updated_at)
+     values ($1, $2, 'google', $3, now(), now())`,
+    [randomUUID(), randomUUID(), owner.id],
+  );
+  await signInAs(context, owner);
+
+  // The challenge is valid and the session is newer than it, so only the
+  // missing provider-issued auth_time can reject this attempt.
+  await context.addCookies([
+    {
+      name: DELETE_ACCOUNT_GOOGLE_COOKIE,
+      value: createGoogleReauthChallenge(
+        owner.id,
+        authSecret(),
+        Date.now() - 60_000,
+      ),
+      url: e2eBaseUrl(),
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  await page.goto("/dashboard/settings?reauth=google");
+  const reauth = page.getByRole("dialog", { name: "Confirm with Google" });
+  await expect(reauth.getByRole("alert")).toHaveText(
+    deleteAccountCopy.reauth.error,
+  );
+
+  expect(await hasCookie(context, PROOF_COOKIE)).toBe(false);
+  // The challenge is single-use and is consumed by the failed completion.
+  expect(await hasCookie(context, DELETE_ACCOUNT_GOOGLE_COOKIE)).toBe(false);
+  expect(
+    await query(`select id from "venue" where id = $1`, [venue.id]),
+  ).toHaveLength(1);
+});
+
+test("a failed or cancelled Google OAuth does not enable deletion", async ({
+  page,
+  context,
+}) => {
+  const { owner, venue } = await createOwnerWithVenue({
+    venue: { published: false, name: "Cancelled Google Kitchen" },
+  });
+  await query(
+    `insert into "account" (id, account_id, provider_id, user_id, created_at, updated_at)
+     values ($1, $2, 'google', $3, now(), now())`,
+    [randomUUID(), randomUUID(), owner.id],
+  );
+  await signInAs(context, owner);
+
+  await page.goto("/dashboard/settings?reauth=error");
+  const reauth = page.getByRole("dialog", { name: "Confirm with Google" });
+  await expect(reauth.getByRole("alert")).toHaveText(
+    deleteAccountCopy.reauth.error,
+  );
+  expect(await hasCookie(context, PROOF_COOKIE)).toBe(false);
+  expect(
+    await query(`select id from "venue" where id = $1`, [venue.id]),
+  ).toHaveLength(1);
+});
+
+test("a deletion proof minted for another session is rejected", async ({
+  page,
+  request,
+  context,
+}) => {
+  const account = await createPasswordAccount(request);
+  const venue = await createVenue({
+    ownerId: account.userId,
+    published: false,
+    name: "Session Bound Kitchen",
+  });
+
+  await signInWithEmail(page, account.email, account.password);
+  await context.addCookies([
+    {
+      name: PROOF_COOKIE,
+      value: createDeletionProof(
+        account.userId,
+        "a-different-session",
+        authSecret(),
+      ),
+      url: e2eBaseUrl(),
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+
+  await page.goto("/dashboard/settings");
+  await page.getByRole("button", { name: "Delete account" }).click();
+
+  // The proof does not count for this session, so deletion still requires
+  // re-authentication.
+  await expect(
+    page.getByRole("dialog", { name: "Confirm your password" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Delete your account?" }),
+  ).toHaveCount(0);
   expect(
     await query(`select id from "venue" where id = $1`, [venue.id]),
   ).toHaveLength(1);
