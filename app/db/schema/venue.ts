@@ -13,8 +13,8 @@ import { user } from "./auth-schema";
 
 /**
  * One owner has one venue in v1. `owner_id` is text because Better Auth owns
- * the user IDs. RESTRICT prevents an accidental menu deletion when an account
- * is removed; account deletion remains operator-manual in v1.
+ * the user IDs. RESTRICT prevents an accidental menu deletion when the user
+ * row is removed, so account deletion deletes the venue first (see ADR 0003).
  */
 export const venue = pgTable(
   "venue",

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { onboardingCopy, slugCopy } from "@/lib/copy";
+import { onboardingCopy, slugCopy, deleteAccountCopy } from "@/lib/copy";
 import { normalizeSlug, validateSlug, type SlugIssue } from "@/lib/slug";
 import { lookupSlug } from "./slug-lookup";
 
@@ -40,7 +40,7 @@ export async function checkSlugAvailability(
 
   const lookup = await lookupSlug(slug, options);
   if (lookup.venue) return { status: "taken", message: slugCopy.taken, slug };
-  if (lookup.retired) return { status: "retired", message: slugCopy.retired, slug };
+  if (lookup.retired) return { status: "retired", message: deleteAccountCopy.slugRetired, slug };
 
   return { status: "available", message: onboardingCopy.available, slug };
 }

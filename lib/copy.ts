@@ -56,6 +56,39 @@ export const authErrorCopy = {
   generic: "Something went wrong. Please try again.",
 } as const;
 
+/** Approved account-deletion strings from issue #38 / screen-flows §11.7. */
+export const deleteAccountCopy = {
+  entry: "Delete account",
+  reauth: {
+    passwordTitle: "Confirm your password",
+    passwordLabel: "Current password",
+    googleTitle: "Confirm with Google",
+    googleBody: "Continue with Google to confirm it's you.",
+    useGoogle: "Use Google instead",
+    continue: "Continue",
+    error: "We couldn't confirm it's you. Try again.",
+  },
+  confirm: {
+    title: "Delete your account?",
+    body: "This permanently deletes your venue, menu, categories, dishes, photos, and public link. Your printed QR codes will stop working. This can't be undone.",
+    liveWarning:
+      "Your menu is live right now. Deleting your account takes it offline immediately.",
+    unpublishInstead:
+      "Only want to take your menu offline? Unpublish instead.",
+    typeInstruction: "Type DELETE to confirm.",
+    cta: "Delete account",
+    cancel: "Cancel",
+    loading: "Deleting…",
+    error: "Couldn't delete your account. Nothing was removed. Try again.",
+  },
+  deletedPage: {
+    title: "Your account has been deleted.",
+    body: "Your venue, menu, photos, and public link are gone. Printed QR codes for this menu no longer work.",
+    cta: "Back to maed",
+  },
+  slugRetired: "That link name is unavailable. Try another.",
+} as const;
+
 export const onboardingCopy = {
   step1Title: "What's your restaurant called?",
   step1Lede: "Guests see this at the top of your menu.",
@@ -393,10 +426,9 @@ export const settingsCopy = {
   dangerZone: "Danger zone",
   pilotGroup: "Pilot",
   unpublish: "Unpublish menu",
-  deleteAccount: "Delete account",
   dangerHelperPublished:
-    "Unpublishing stops printed QR codes from working. Account deletion is manual during the pilot.",
-  dangerHelperDraft: "Account deletion is manual during the pilot.",
+    "Unpublishing stops printed QR codes from working. Deleting your account is permanent.",
+  dangerHelperDraft: "Deleting your account is permanent.",
   footerTitle: "maed pilot · Free during the pilot",
   venueSheet: {
     title: "Venue details",
