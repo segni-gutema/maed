@@ -46,6 +46,7 @@ import {
   setItemUploadInProgress,
   useItemUploadInProgress,
 } from "@/lib/item-upload";
+import { isSafeReturnPath } from "@/lib/request-path";
 import { isSessionExpired } from "@/lib/session-expired";
 import { tagLabel } from "@/app/lib/public-menu/format";
 
@@ -323,7 +324,9 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
   // Restore only the explicitly dirty fields after sign-in. Price and
   // availability are instant saves, so they always come from the server.
   useEffect(() => {
-    const draft = readItemDraft(draftKey);
+    // A draft may only reference a photo on this application's origin; any
+    // other absolute or malformed URL is dropped by the parser.
+    const draft = readItemDraft(draftKey, [window.location.origin]);
     if (!draft) return;
 
     // The effect runs once after hydration so server-rendered values stay
@@ -417,7 +420,13 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
       photoUrl: values.photoUrl,
       tags: values.tags,
     });
-    window.location.assign(redirectTo);
+    // Defense in depth: never navigate to anything but an application-relative
+    // sign-in path, even if a tampered response supplied something else.
+    const target =
+      isSafeReturnPath(redirectTo) && redirectTo.startsWith("/sign-in")
+        ? redirectTo
+        : "/sign-in";
+    window.location.assign(target);
   }
 
   function requestClose() {

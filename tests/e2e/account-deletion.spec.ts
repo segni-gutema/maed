@@ -116,9 +116,14 @@ test("owner re-authenticates, types DELETE and removes the account atomically", 
 
   await signInWithEmail(page, account.email, account.password);
   await page.goto("/dashboard/settings");
-  await page.evaluate(() =>
-    window.sessionStorage.setItem("maed:item-draft", '{"name":"draft"}'),
-  );
+  await page.evaluate(() => {
+    window.sessionStorage.setItem(
+      "maed:item-draft:item-editor:item:draft-1",
+      JSON.stringify({ name: "draft" }),
+    );
+    // An unrelated sessionStorage value must survive account deletion.
+    window.sessionStorage.setItem("maed:dashboard-toast:keep", "keep-me");
+  });
 
   await page.getByRole("button", { name: "Delete account" }).click();
   const reauth = page.getByRole("dialog", { name: "Confirm your password" });
@@ -149,7 +154,19 @@ test("owner re-authenticates, types DELETE and removes the account atomically", 
     }),
   ).toBeVisible();
   await expect(page.getByText(deleteAccountCopy.deletedPage.body)).toBeVisible();
-  expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0);
+  const storage = await page.evaluate(() => {
+    const entries: Record<string, string> = {};
+    for (let index = 0; index < window.sessionStorage.length; index += 1) {
+      const key = window.sessionStorage.key(index);
+      if (key) entries[key] = window.sessionStorage.getItem(key) ?? "";
+    }
+    return entries;
+  });
+  expect(
+    Object.keys(storage).filter((key) => key.startsWith("maed:item-draft")),
+  ).toEqual([]);
+  // Unrelated sessionStorage values survive account deletion.
+  expect(storage["maed:dashboard-toast:keep"]).toBe("keep-me");
 
   expect(
     await query(`select id from "user" where id = $1`, [account.userId]),

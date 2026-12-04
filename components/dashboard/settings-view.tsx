@@ -47,6 +47,7 @@ import {
 } from "@/app/dashboard/settings/actions";
 import { authClient } from "@/app/lib/auth-client";
 import { GOOGLE_REAUTH_AUTHORIZATION_PARAMS } from "@/lib/google-reauth-params";
+import { clearAllItemDrafts } from "@/lib/item-draft";
 import {
   authCopy,
   deleteAccountCopy,
@@ -376,8 +377,9 @@ export function SettingsView({
             setSheet("unpublish");
           }}
           onDeleted={() => {
-            // Clear every sessionStorage draft for this owner before redirect.
-            window.sessionStorage.clear();
+            // Clear every item draft for this owner before redirect, without
+            // touching unrelated sessionStorage values.
+            clearAllItemDrafts();
             router.replace("/account-deleted");
             router.refresh();
           }}
