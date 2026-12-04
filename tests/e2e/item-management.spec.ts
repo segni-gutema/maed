@@ -241,6 +241,16 @@ test("a failed save shows a toast and an inline retry banner", async ({
   await expect(
     page.getByText("Couldn't save. Check your connection and try again.").first(),
   ).toBeVisible();
+  expect(
+    await page.evaluate(() => {
+      const keys: string[] = [];
+      for (let index = 0; index < window.sessionStorage.length; index += 1) {
+        const key = window.sessionStorage.key(index);
+        if (key?.startsWith("maed:item-draft:")) keys.push(key);
+      }
+      return keys;
+    }),
+  ).toEqual([]);
   const retry = page.getByRole("button", { name: "Retry" });
   await expect(retry).toBeVisible();
 

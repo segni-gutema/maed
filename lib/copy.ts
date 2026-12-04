@@ -45,6 +45,12 @@ export const authCopy = {
   signingIn: "Signing in…",
 } as const;
 
+/** Session expiry and draft restore copy. */
+export const sessionCopy = {
+  expired: "Your session expired. Sign in to keep your changes.",
+  draftRestored: "Draft restored. Your unsaved changes are back.",
+} as const;
+
 export const authErrorCopy = {
   duplicate: "An account with this email already exists. Sign in instead.",
   googleBlocked:

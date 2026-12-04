@@ -6,9 +6,14 @@ import db from "@/app/db";
 import { touchVenue } from "@/app/db/touch-venue";
 import { category, item, type ItemTagValue } from "@/app/db/schema";
 import { deletePublicBlobs } from "@/app/lib/blob";
-import { getOwnedVenue, requireDashboard } from "@/app/lib/guards";
+import { requireActionSession } from "@/app/lib/action-session";
+import { getOwnedVenue } from "@/app/lib/guards";
 import { revalidateVenue } from "@/app/lib/public-menu/actions";
 import { itemCopy } from "@/lib/copy";
+import {
+  isSessionExpired,
+  type SessionExpiredResult,
+} from "@/lib/session-expired";
 import {
   ITEM_TAGS,
   itemNameError,
@@ -31,11 +36,13 @@ export type ItemField = "name" | "description" | "price" | "tags" | "form";
 
 export type ItemMutationResult =
   | { ok: true; id?: string }
-  | { ok: false; error: string; field?: ItemField };
+  | { ok: false; error: string; field?: ItemField }
+  | SessionExpiredResult;
 
 export type PriceMutationResult =
   | { ok: true; santim: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string }
+  | SessionExpiredResult;
 
 type ValidItemInput = {
   name: string;
@@ -176,7 +183,8 @@ export async function createItemAction(
   categoryId: string,
   input: unknown,
 ): Promise<ItemMutationResult> {
-  const session = await requireDashboard("/dashboard/menu");
+  const session = await requireActionSession("/dashboard/menu");
+  if (isSessionExpired(session)) return session;
   const venue = await getOwnedVenue(session.user.id);
   if (!venue) return { ok: false, error: itemCopy.savingError };
 
@@ -240,7 +248,8 @@ export async function updateItemAction(
   itemId: string,
   input: unknown,
 ): Promise<ItemMutationResult> {
-  const session = await requireDashboard("/dashboard/menu");
+  const session = await requireActionSession("/dashboard/menu");
+  if (isSessionExpired(session)) return session;
   const venue = await getOwnedVenue(session.user.id);
   if (!venue) return { ok: false, error: itemCopy.savingError };
 
@@ -293,7 +302,8 @@ export async function setItemPriceAction(
   itemId: string,
   priceInput: string,
 ): Promise<PriceMutationResult> {
-  const session = await requireDashboard("/dashboard/menu");
+  const session = await requireActionSession("/dashboard/menu");
+  if (isSessionExpired(session)) return session;
   const venue = await getOwnedVenue(session.user.id);
   if (!venue) return { ok: false, error: itemCopy.savingError };
 
@@ -324,7 +334,8 @@ export async function setItemAvailabilityAction(
   itemId: string,
   isAvailable: boolean,
 ): Promise<ItemMutationResult> {
-  const session = await requireDashboard("/dashboard/menu");
+  const session = await requireActionSession("/dashboard/menu");
+  if (isSessionExpired(session)) return session;
   const venue = await getOwnedVenue(session.user.id);
   if (!venue) return { ok: false, error: itemCopy.savingError };
 
@@ -353,7 +364,8 @@ export async function setItemAvailabilityAction(
 export async function deleteItemAction(
   itemId: string,
 ): Promise<ItemMutationResult> {
-  const session = await requireDashboard("/dashboard/menu");
+  const session = await requireActionSession("/dashboard/menu");
+  if (isSessionExpired(session)) return session;
   const venue = await getOwnedVenue(session.user.id);
   if (!venue) return { ok: false, error: itemCopy.savingError };
 
