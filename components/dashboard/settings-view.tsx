@@ -375,10 +375,8 @@ export function SettingsView({
             setSheet("unpublish");
           }}
           onDeleted={() => {
-            // Drop this app's per-session drafts, not unrelated origin state.
-            for (const key of Object.keys(window.sessionStorage)) {
-              if (key.startsWith("maed:")) window.sessionStorage.removeItem(key);
-            }
+            // Clear every sessionStorage draft for this owner before redirect.
+            window.sessionStorage.clear();
             router.replace("/account-deleted");
             router.refresh();
           }}

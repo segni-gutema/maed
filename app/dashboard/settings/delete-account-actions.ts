@@ -36,7 +36,9 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 export type ReauthResult = ActionResult;
 export type DeleteAccountResult = ActionResult;
 
-const GOOGLE_REAUTH_WINDOW_MS = 10 * 60 * 1000;
+// Use Better Auth's freshAge (1 day) as specified: "A session older than
+// the Better Auth freshAge (1 day) must re-authenticate."
+const FRESH_AGE_MS = 24 * 60 * 60 * 1000;
 
 function clearAuthCookies(store: Awaited<ReturnType<typeof cookies>>): void {
   const authCookies = getCookies(auth.options);
@@ -170,7 +172,7 @@ export async function completeGoogleDeletionReauthAction(): Promise<ReauthResult
   if (
     sessionCreatedAt < challenge.issuedAt ||
     age < 0 ||
-    age >= GOOGLE_REAUTH_WINDOW_MS
+    age >= FRESH_AGE_MS
   ) {
     return { ok: false, error: deleteAccountCopy.reauth.error };
   }
