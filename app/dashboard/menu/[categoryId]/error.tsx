@@ -27,7 +27,7 @@ export default function CategoryError({
       <button
         type="button"
         onClick={retry}
-        className="min-h-9 rounded-lg border-[1.5px] border-current px-3 text-[12.5px] font-semibold"
+        className="min-h-11 rounded-lg border-[1.5px] border-current px-3 text-[12.5px] font-semibold"
       >
         {itemCopy.retry}
       </button>

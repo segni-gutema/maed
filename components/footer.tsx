@@ -27,31 +27,31 @@ export function Footer() {
                 <li>
                   <Link
                     href="/#how-it-works"
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     How it works
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#features" className="hover:text-accent transition-colors">
+                  <Link href="/#features" className="inline-flex min-h-11 items-center hover:text-accent transition-colors">
                     Features
                   </Link>
                 </li>
                 <li>
                   <Link
                     href={DEMO_MENU_PATH}
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     Live demo
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#pricing" className="hover:text-accent transition-colors">
+                  <Link href="/#pricing" className="inline-flex min-h-11 items-center hover:text-accent transition-colors">
                     Pricing
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#faq" className="hover:text-accent transition-colors">
+                  <Link href="/#faq" className="inline-flex min-h-11 items-center hover:text-accent transition-colors">
                     FAQ
                   </Link>
                 </li>
@@ -66,13 +66,13 @@ export function Footer() {
                 <li>
                   <Link
                     href="/sign-in?mode=signup"
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     Create your free menu
                   </Link>
                 </li>
                 <li>
-                  <Link href="/sign-in" className="hover:text-accent transition-colors">
+                  <Link href="/sign-in" className="inline-flex min-h-11 items-center hover:text-accent transition-colors">
                     Sign in
                   </Link>
                 </li>
@@ -89,7 +89,7 @@ export function Footer() {
                     href={contactCopy.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     WhatsApp: +251 935 969 017
                   </a>
@@ -99,7 +99,7 @@ export function Footer() {
                     href={contactCopy.telegramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     Telegram: {contactCopy.telegramHandle}
                   </a>
@@ -107,7 +107,7 @@ export function Footer() {
                 <li>
                   <a
                     href={`mailto:${contactCopy.email}`}
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     Email: {contactCopy.email}
                   </a>
@@ -126,7 +126,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/privacy"
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     Privacy Policy
                   </Link>
@@ -134,7 +134,7 @@ export function Footer() {
                 <li>
                   <Link
                     href="/terms"
-                    className="hover:text-accent transition-colors"
+                    className="inline-flex min-h-11 items-center hover:text-accent transition-colors"
                   >
                     Terms of Service
                   </Link>

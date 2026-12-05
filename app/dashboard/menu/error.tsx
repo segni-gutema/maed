@@ -27,7 +27,7 @@ export default function MenuError({
       <button
         type="button"
         onClick={reset}
-        className="min-h-9 rounded-lg border-[1.5px] border-current px-3 text-[12.5px] font-semibold"
+        className="min-h-11 rounded-lg border-[1.5px] border-current px-3 text-[12.5px] font-semibold"
       >
         {menuCopy.tryAgain}
       </button>

@@ -268,7 +268,7 @@ export function MenuCategories({ categories, venue }: Props) {
           <button
             type="button"
             onClick={() => openAdd()}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 text-[13.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3.5 text-[13.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
           >
             <Plus className="size-[15px]" aria-hidden />
             {menuCopy.addCategoryShort}
@@ -391,7 +391,7 @@ function StatusBanner({ venue }: { venue: Props["venue"] }) {
         <span>{menuCopy.liveBody}</span>
         <Link
           href={`/m/${venue.slug}`}
-          className="ml-auto text-xs font-semibold underline underline-offset-2"
+          className="ml-auto inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-2"
         >
           {menuCopy.view}
         </Link>
@@ -440,7 +440,7 @@ function CategoryCard({
         type="button"
         onClick={onOptions}
         aria-label={categoryCopy.optionsLabel(category.name)}
-        className="grid size-[38px] shrink-0 place-items-center rounded-full text-[var(--maed-muted)] hover:bg-[var(--maed-paper-dark)]"
+        className="grid size-11 shrink-0 place-items-center rounded-full text-[var(--maed-muted)] hover:bg-[var(--maed-paper-dark)]"
       >
         <MoreHorizontal className="size-[19px]" aria-hidden />
       </button>
@@ -472,7 +472,7 @@ function EmptyMenu({
             key={name}
             type="button"
             onClick={() => onPick(name)}
-            className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-medium text-[var(--maed-coffee)] active:border-[var(--maed-accent)] active:bg-[var(--maed-accent-light)]"
+            className="min-h-11 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-medium text-[var(--maed-coffee)] active:border-[var(--maed-accent)] active:bg-[var(--maed-accent-light)]"
           >
             {name}
           </button>

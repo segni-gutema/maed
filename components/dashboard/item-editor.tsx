@@ -746,7 +746,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
                   type="button"
                   onClick={removePhoto}
                   aria-label={itemCopy.photoRemove}
-                  className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-[var(--maed-surface)] text-[var(--maed-danger)] shadow-sm ring-1 ring-[var(--maed-border)] hover:bg-[var(--maed-danger-bg)]"
+                  className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-[var(--maed-surface)] text-[var(--maed-danger)] shadow-sm ring-1 ring-[var(--maed-border)] hover:bg-[var(--maed-danger-bg)]"
                 >
                   <Trash2 className="size-4" aria-hidden />
                 </button>
@@ -922,7 +922,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
                   type="button"
                   aria-pressed={values.tags.includes(tag)}
                   onClick={() => toggleTag(tag)}
-                  className={`min-h-10 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors ${
+                  className={`min-h-11 rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors ${
                     values.tags.includes(tag)
                       ? "border-[var(--maed-accent)] bg-[var(--maed-accent-light)] text-[var(--maed-accent-dark)]"
                       : "border-[var(--maed-border-strong)] bg-[var(--maed-surface)] text-[var(--maed-coffee)]"
@@ -951,17 +951,21 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
               aria-label={itemCopy.availableLabel}
               onClick={handleAvailabilityToggle}
               disabled={busyInstant}
-              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-                values.isAvailable
-                  ? "bg-[var(--maed-live-solid)]"
-                  : "bg-[var(--maed-border-strong)]"
-              }`}
+              className="relative h-11 w-12 shrink-0"
             >
               <span
-                className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition-all ${
-                  values.isAvailable ? "left-6" : "left-1"
+                className={`absolute top-1/2 left-1/2 block h-7 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors ${
+                  values.isAvailable
+                    ? "bg-[var(--maed-live-solid)]"
+                    : "bg-[var(--maed-border-strong)]"
                 }`}
-              />
+              >
+                <span
+                  className={`absolute top-1 size-5 rounded-full bg-white shadow-sm transition-all ${
+                    values.isAvailable ? "left-6" : "left-1"
+                  }`}
+                />
+              </span>
             </button>
           </div>
 
