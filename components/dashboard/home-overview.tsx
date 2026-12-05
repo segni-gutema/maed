@@ -15,6 +15,7 @@ import { homeCopy, publishCopy } from "@/lib/copy";
 import { PublishSheet } from "./publish-sheet";
 import { SuccessSheet } from "./publish-success";
 import { SheetShell } from "./sheet";
+import { FeedbackTrigger } from "./feedback-sheet";
 
 type Props = {
   publicUrl: string;
@@ -22,6 +23,8 @@ type Props = {
   hasPublishedBefore: boolean;
   categories: number;
   items: number;
+  venueName: string;
+  slug: string;
 };
 
 type Step = {
@@ -51,6 +54,8 @@ export function HomeOverview({
   hasPublishedBefore,
   categories,
   items,
+  venueName,
+  slug,
 }: Props) {
   const router = useRouter();
   const [isPublished, setIsPublished] = useState(published);
@@ -241,6 +246,7 @@ export function HomeOverview({
             items={items}
             onClick={() => goTo("/dashboard/menu")}
           />
+          <FeedbackTrigger variant="card" venueName={venueName} slug={slug} />
         </div>
       ) : (
         <div className="pb-6">
@@ -311,6 +317,7 @@ export function HomeOverview({
             items={items}
             onClick={() => goTo("/dashboard/menu")}
           />
+          <FeedbackTrigger variant="card" venueName={venueName} slug={slug} />
         </div>
       )}
 

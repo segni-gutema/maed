@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/app/lib/auth-client";
 import { authErrorCopyFor } from "@/lib/auth-errors";
-import { authCopy, authErrorCopy, WHATSAPP_URL } from "@/lib/copy";
+import { authCopy, authErrorCopy } from "@/lib/copy";
+import { feedbackDeepLink } from "@/lib/feedback";
 
 type Mode = "signup" | "signin";
 
@@ -265,7 +266,10 @@ export function AuthForm({
           <p className="text-sm text-[var(--maed-muted,#6b5f56)]">
             {authCopy.noReset}{" "}
             <a
-              href={WHATSAPP_URL}
+              href={feedbackDeepLink({
+                route: "/sign-in",
+                note: "I need help signing in.",
+              })}
               target="_blank"
               rel="noopener noreferrer"
               className="underline"

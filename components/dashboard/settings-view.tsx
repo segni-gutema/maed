@@ -78,6 +78,7 @@ import {
 } from "@/lib/slug";
 import { menuSummary } from "@/lib/category";
 import { DashboardToast } from "./flash-toast";
+import { FeedbackSheet } from "./feedback-sheet";
 
 export type SettingsVenue = {
   name: string;
@@ -104,7 +105,7 @@ type Props = {
   items: number;
 };
 
-type Sheet = "venue" | "password" | "unpublish" | "republish" | null;
+type Sheet = "venue" | "password" | "unpublish" | "republish" | "feedback" | null;
 
 type DeleteEntry = {
   start: "reauth" | "confirm" | "google";
@@ -254,20 +255,14 @@ export function SettingsView({
 
         <SettingsGroup title={settingsCopy.supportGroup}>
           <SettingsRow
-            as="a"
-            href={settingsCopy.supportUrl}
-            target="_blank"
-            rel="noreferrer"
             icon={<MessageCircle className="size-[18px]" aria-hidden />}
             label={settingsCopy.sendFeedback}
+            onClick={() => setSheet("feedback")}
           />
           <SettingsRow
-            as="a"
-            href={settingsCopy.supportUrl}
-            target="_blank"
-            rel="noreferrer"
             icon={<Phone className="size-[18px]" aria-hidden />}
             label={settingsCopy.whatsappSupport}
+            onClick={() => setSheet("feedback")}
           />
         </SettingsGroup>
 
@@ -332,6 +327,14 @@ export function SettingsView({
           hasPassword={hasPassword}
           onClose={closeSheet}
           onSaved={(message) => savedMessage(message)}
+        />
+      ) : null}
+
+      {sheet === "feedback" ? (
+        <FeedbackSheet
+          venueName={venue.name}
+          slug={venue.slug}
+          onClose={closeSheet}
         />
       ) : null}
 
