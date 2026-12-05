@@ -1,5 +1,5 @@
 import { getSession, getOwnedVenue } from "@/app/lib/guards";
-import { logFunnelEvent } from "@/app/lib/funnel";
+import { scheduleFunnelEvent } from "@/app/lib/funnel";
 import { siteUrl } from "@/app/lib/public-menu/site-url";
 import {
   publicMenuUrl,
@@ -93,7 +93,7 @@ export async function GET(
       logoDataUrl,
     });
 
-    await logFunnelEvent("qr_download", {
+    scheduleFunnelEvent("qr_download", {
       venueId: venue.id,
       userId: session.user.id,
       format: "A6",
@@ -111,7 +111,7 @@ export async function GET(
 
   const body = await download.render(publicUrl);
 
-  await logFunnelEvent("qr_download", {
+  scheduleFunnelEvent("qr_download", {
     venueId: venue.id,
     userId: session.user.id,
     format: download.format,

@@ -20,6 +20,22 @@ describe("buildFunnelMetadata", () => {
     ).toEqual({ slug: "selam-kitchen", utm_campaign: "pilot" });
   });
 
+  it("includes the menu size and UTM values for first_publish", () => {
+    expect(
+      buildFunnelMetadata("first_publish", {
+        slug: "selam-kitchen",
+        categoryCount: 4,
+        itemCount: 14,
+        utm: { source: "instagram" },
+      }),
+    ).toEqual({
+      slug: "selam-kitchen",
+      category_count: 4,
+      item_count: 14,
+      utm_source: "instagram",
+    });
+  });
+
   it("does not carry fields that belong to another event", () => {
     const metadata = buildFunnelMetadata("signup_complete", {
       method: "email",

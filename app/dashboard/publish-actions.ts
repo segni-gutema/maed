@@ -36,6 +36,7 @@ export async function publishVenueAction(): Promise<PublishResult> {
 
   const now = new Date();
   let firstPublish = false;
+  const firstPublishCounts = { categories: 0, items: 0 };
 
   try {
     await db.transaction(async (tx) => {
@@ -49,6 +50,21 @@ export async function publishVenueAction(): Promise<PublishResult> {
         .returning({ id: venue.id });
 
       firstPublish = Boolean(claimed);
+
+      if (firstPublish) {
+        const [categoryCount] = await tx
+          .select({ total: sql<number>`count(*)::int` })
+          .from(category)
+          .where(eq(category.venueId, owned.id));
+        const [itemCount] = await tx
+          .select({ total: sql<number>`count(*)::int` })
+          .from(item)
+          .innerJoin(category, eq(item.categoryId, category.id))
+          .where(eq(category.venueId, owned.id));
+
+        firstPublishCounts.categories = categoryCount?.total ?? 0;
+        firstPublishCounts.items = itemCount?.total ?? 0;
+      }
 
       if (!claimed) {
         await tx
@@ -69,6 +85,8 @@ export async function publishVenueAction(): Promise<PublishResult> {
       venueId: owned.id,
       userId: session.user.id,
       slug: owned.slug,
+      categoryCount: firstPublishCounts.categories,
+      itemCount: firstPublishCounts.items,
       utm: await readUtmAttribution(),
     });
   }

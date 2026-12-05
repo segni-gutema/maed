@@ -60,6 +60,8 @@ export async function logFunnelEvent(
         method: input.method,
         slug: input.slug,
         format: input.format,
+        categoryCount: input.categoryCount,
+        itemCount: input.itemCount,
         utm,
       }),
     });
