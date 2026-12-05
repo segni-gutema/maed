@@ -5,6 +5,7 @@ import Image from "next/image";
 import {
   AlertCircle,
   Camera,
+  Info,
   Trash2,
   X,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import {
   DashboardToast,
   flashDashboardToast,
 } from "@/components/dashboard/flash-toast";
-import { itemCopy } from "@/lib/copy";
+import { itemCopy, sessionCopy } from "@/lib/copy";
 import {
   compressImageFile,
   uploadImageFile,
@@ -36,9 +37,17 @@ import {
   parseItemPrice,
 } from "@/lib/item";
 import {
+  clearItemDraft,
+  itemDraftKey,
+  readItemDraft,
+  saveItemDraft,
+} from "@/lib/item-draft";
+import {
   setItemUploadInProgress,
   useItemUploadInProgress,
 } from "@/lib/item-upload";
+import { isSafeReturnPath } from "@/lib/request-path";
+import { isSessionExpired } from "@/lib/session-expired";
 import { tagLabel } from "@/app/lib/public-menu/format";
 
 export type ItemEditorInitial = {
@@ -122,6 +131,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(
     null,
   );
@@ -147,6 +157,10 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
   const editorHref = initial.id
     ? `${categoryHref}/${initial.id}`
     : `${categoryHref}/new`;
+  const draftKey = itemDraftKey({
+    itemId: initial.id,
+    categoryId,
+  });
   const isDirty =
     values.name !== savedValues.name ||
     values.description !== savedValues.description ||
@@ -307,6 +321,28 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     }
   }, [editorHref]);
 
+  // Restore only the explicitly dirty fields after sign-in. Price and
+  // availability are instant saves, so they always come from the server.
+  useEffect(() => {
+    // A draft may only reference a photo on this application's origin; any
+    // other absolute or malformed URL is dropped by the parser.
+    const draft = readItemDraft(draftKey, [window.location.origin]);
+    if (!draft) return;
+
+    // The effect runs once after hydration so server-rendered values stay
+    // authoritative until the browser's draft is available.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setValues((current) => ({
+      ...current,
+      name: draft.name,
+      description: draft.description,
+      photoUrl: draft.photoUrl,
+      tags: draft.tags,
+    }));
+    replacePhotoPreview(draft.photoUrl);
+    setDraftRestored(true);
+  }, [draftKey]);
+
   useEffect(() => {
     if (!isDirty && !uploadInProgress) return;
     function warn(event: BeforeUnloadEvent) {
@@ -356,8 +392,10 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
 
   function navigateToCategory() {
     // A real document navigation replaces the editor entry, so Back never
-    // re-enters a saved or discarded draft.
+    // re-enters a saved or discarded draft. Releasing the editor also clears
+    // any restored draft: navigating away without saving discards it.
     leavingRef.current = true;
+    clearItemDraft(draftKey);
     try {
       window.sessionStorage.setItem(
         RELEASED_EDITOR_KEY,
@@ -367,6 +405,28 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
       // Storage may be disabled; the normal guard still applies on this visit.
     }
     window.location.replace(categoryHref);
+  }
+
+  function discardDraft() {
+    navigateToCategory();
+  }
+
+  /** A 401 is not a save error: keep the draft, then return to sign-in. */
+  function handleSessionExpired(redirectTo: string) {
+    leavingRef.current = true;
+    saveItemDraft(draftKey, {
+      name: values.name,
+      description: values.description,
+      photoUrl: values.photoUrl,
+      tags: values.tags,
+    });
+    // Defense in depth: never navigate to anything but an application-relative
+    // sign-in path, even if a tampered response supplied something else.
+    const target =
+      isSafeReturnPath(redirectTo) && redirectTo.startsWith("/sign-in")
+        ? redirectTo
+        : "/sign-in";
+    window.location.assign(target);
   }
 
   function requestClose() {
@@ -446,6 +506,10 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
 
     try {
       const result = await setItemPriceAction(initial.id, normalized);
+      if (isSessionExpired(result)) {
+        handleSessionExpired(result.redirectTo);
+        return;
+      }
       if (!result.ok) {
         rollbackPrice();
         setErrors((current) => ({ ...current, price: result.error, form: result.error }));
@@ -479,6 +543,10 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     setBusyInstant(true);
     try {
       const result = await setItemAvailabilityAction(initial.id, next);
+      if (isSessionExpired(result)) {
+        handleSessionExpired(result.redirectTo);
+        return;
+      }
       if (!result.ok) {
         setValues((current) => ({ ...current, isAvailable: !next }));
         retryRef.current = () => void handleAvailabilityToggle();
@@ -534,6 +602,10 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
       const result = initial.id
         ? await updateItemAction(initial.id, payload)
         : await createItemAction(categoryId, payload);
+      if (isSessionExpired(result)) {
+        handleSessionExpired(result.redirectTo);
+        return;
+      }
       if (!result.ok) {
         setErrors({ [result.field ?? "form"]: result.error });
         showToast(result.error, true);
@@ -541,6 +613,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
       }
 
       retryRef.current = null;
+      clearItemDraft(draftKey);
       flashDashboardToast(itemCopy.saved(published));
       navigateToCategory();
     } catch {
@@ -569,11 +642,16 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     setDeleting(true);
     try {
       const result = await deleteItemAction(initial.id);
+      if (isSessionExpired(result)) {
+        handleSessionExpired(result.redirectTo);
+        return;
+      }
       if (!result.ok) {
         setConfirmDelete(false);
         showToast(result.error, true);
         return;
       }
+      clearItemDraft(draftKey);
       flashDashboardToast(itemCopy.deleted);
       navigateToCategory();
     } catch {
@@ -606,6 +684,19 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
         className="flex flex-1 flex-col"
       >
         <div className="flex-1 px-1 pt-4 pb-5">
+          {draftRestored ? (
+            <div
+              role="status"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3.5 py-3 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]"
+            >
+              <Info
+                className="mt-px size-[17px] shrink-0 text-[var(--maed-secondary-ink)]"
+                aria-hidden
+              />
+              <span>{sessionCopy.draftRestored}</span>
+            </div>
+          ) : null}
+
           {errors.form ? (
             <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#f3c9c4] bg-[var(--maed-danger-bg)] px-3 py-2.5 text-[12.5px] leading-[1.4] text-[var(--maed-danger)]">
               <AlertCircle className="mt-px size-[17px] shrink-0" aria-hidden />
@@ -951,7 +1042,7 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
                   </button>
                   <button
                     type="button"
-                    onClick={navigateToCategory}
+                    onClick={discardDraft}
                     className={`${dangerButton} flex-1`}
                   >
                     {itemCopy.discardAction}

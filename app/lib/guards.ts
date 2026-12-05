@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import db from "@/app/db";
 import { venue } from "@/app/db/schema";
 import { requestPathFromHeaders } from "@/lib/request-path";
+import { safeNext } from "@/lib/safe-next";
 import { auth, type Session } from "./auth";
 
 /** Every protected page, layout and Server Action starts with this check. */
@@ -15,7 +16,8 @@ export async function getSession(): Promise<Session | null> {
 }
 
 export function signInPath(next?: string): string {
-  return next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in";
+  const safe = safeNext(next);
+  return safe ? `/sign-in?next=${encodeURIComponent(safe)}` : "/sign-in";
 }
 
 export async function requireSession(next?: string): Promise<Session> {
