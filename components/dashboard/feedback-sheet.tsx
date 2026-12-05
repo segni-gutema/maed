@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, Info, MessageCircle } from "lucide-react";
 import { contactCopy, feedbackCopy } from "@/lib/copy";
 import {
+  FEEDBACK_NOTE_LIMIT,
   feedbackDeepLink,
   type FeedbackContext,
 } from "@/lib/feedback";
@@ -29,6 +30,7 @@ export function FeedbackSheet({
   onClose,
 }: FeedbackSheetProps) {
   const [note, setNote] = useState("");
+  const atLimit = note.length >= FEEDBACK_NOTE_LIMIT;
   const pathname = usePathname();
   const link = feedbackDeepLink({
     venueName,
@@ -66,13 +68,36 @@ export function FeedbackSheet({
         <textarea
           id="feedback-note"
           rows={4}
+          maxLength={FEEDBACK_NOTE_LIMIT}
           value={note}
           placeholder={feedbackCopy.modal.placeholder}
+          aria-describedby="feedback-note-limit"
           onChange={(event) => setNote(event.target.value)}
           className={textareaClass}
         />
 
-        <div className="mt-3.5 flex items-start gap-2 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3 py-2.5 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]">
+        <div
+          id="feedback-note-limit"
+          aria-live="polite"
+          className="mt-1.5 flex items-center justify-end gap-1.5 text-[11.5px]"
+        >
+          {atLimit ? (
+            <span className="font-semibold text-[var(--maed-accent-dark)]">
+              {feedbackCopy.modal.noteLimitReached}
+            </span>
+          ) : null}
+          <span
+            className={
+              atLimit
+                ? "text-[var(--maed-accent-dark)]"
+                : "text-[var(--maed-muted)]"
+            }
+          >
+            {note.length} / {FEEDBACK_NOTE_LIMIT}
+          </span>
+        </div>
+
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[var(--maed-border)] bg-[var(--maed-paper-dark)] px-3 py-2.5 text-[12.5px] leading-[1.45] text-[var(--maed-coffee-light)]">
           <Info
             className="mt-px size-[17px] shrink-0 text-[var(--maed-secondary-ink)]"
             aria-hidden

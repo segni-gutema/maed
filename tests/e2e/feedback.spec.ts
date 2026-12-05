@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createOwnerWithVenue, signInAs } from "../helpers/owner";
 import { APP_VERSION } from "@/lib/app-version";
+import { FEEDBACK_NOTE_LIMIT } from "@/lib/feedback";
 
 test("the dashboard feedback card builds a PII-free WhatsApp deep link", async ({
   page,
@@ -117,7 +118,7 @@ test("the sign-in helper links to WhatsApp with missing venue and slug", async (
   expect(text).toContain("Note: I need help signing in.");
 });
 
-test("a long note keeps the deep link valid and bounded", async ({
+test("a long note is capped and the limit is shown", async ({
   page,
   context,
 }) => {
@@ -131,8 +132,21 @@ test("a long note keeps the deep link valid and bounded", async ({
   const dialog = page.getByRole("dialog", {
     name: "Tell us what's confusing",
   });
-  const longNote = "Save failed. ".repeat(400);
-  await dialog.getByLabel("What happened?").fill(longNote);
+  const textarea = dialog.getByLabel("What happened?");
+  await expect(textarea).toHaveAttribute(
+    "maxlength",
+    String(FEEDBACK_NOTE_LIMIT),
+  );
+
+  await textarea.fill("a".repeat(FEEDBACK_NOTE_LIMIT));
+  await expect(dialog.getByText("Character limit reached.")).toBeVisible();
+  await expect(
+    dialog.getByText(`${FEEDBACK_NOTE_LIMIT} / ${FEEDBACK_NOTE_LIMIT}`),
+  ).toBeVisible();
+
+  // The browser refuses characters past the limit.
+  await textarea.press("b");
+  await expect(textarea).toHaveValue("a".repeat(FEEDBACK_NOTE_LIMIT));
 
   const href = await dialog
     .getByRole("link", { name: "Open WhatsApp" })
@@ -142,6 +156,6 @@ test("a long note keeps the deep link valid and bounded", async ({
 
   const text = new URL(href!).searchParams.get("text") ?? "";
   expect(text).toContain("Venue: Long Note Kitchen");
-  expect(text).toContain("Note: Save failed.");
-  expect(text.endsWith("…")).toBe(true);
+  expect(text).toContain("Note: aaaa");
+  expect(text.length).toBeLessThan(3000);
 });

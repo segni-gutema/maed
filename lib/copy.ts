@@ -164,6 +164,7 @@ export const feedbackCopy = {
     label: "What happened?",
     placeholder: "Tell us what you were trying to do.",
     note: "We'll include your venue and the screen you were on so we can find the issue faster.",
+    noteLimitReached: "Character limit reached.",
     cta: "Open WhatsApp",
     cancel: "Cancel",
     fallbackPrefix: "Prefer Telegram or email?",
