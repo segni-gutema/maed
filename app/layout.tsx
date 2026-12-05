@@ -4,6 +4,7 @@ import {
   Noto_Sans_Ethiopic,
   Playfair_Display,
 } from "next/font/google";
+import { ProductAnalytics } from "@/components/analytics";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +56,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         playfairDisplay.variable,
       )}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <ProductAnalytics />
+      </body>
     </html>
   );
 }

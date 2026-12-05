@@ -112,6 +112,8 @@ test("first publish sets both timestamps, writes one event and shows success", a
     user_id: owner.id,
   });
   expect(events[0]?.metadata).toMatchObject({
+    category_count: 1,
+    item_count: 1,
     utm_source: "e2e",
     utm_campaign: "publish",
   });
