@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DashboardTabs } from "@/components/dashboard-tabs";
+import { FeedbackTrigger } from "@/components/dashboard/feedback-sheet";
 import { signOutAction } from "./actions";
 import { getOwnedVenue, requireDashboard } from "@/app/lib/guards";
 
@@ -23,14 +24,21 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               ማዕድ
             </span>
           </Link>
-          <form action={signOutAction}>
-            <button
-              type="submit"
-              className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
-            >
-              Sign out
-            </button>
-          </form>
+          <div className="flex items-center gap-1.5">
+            <FeedbackTrigger
+              variant="icon"
+              venueName={venue?.name}
+              slug={venue?.slug}
+            />
+            <form action={signOutAction}>
+              <button
+                type="submit"
+                className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
       <div className="mx-auto w-full max-w-3xl flex-1 bg-[var(--maed-paper)] px-5 pt-2.5 pb-8 md:my-6 md:rounded-2xl md:border md:border-[var(--maed-border)] md:px-8 md:pt-6">

@@ -38,6 +38,8 @@ export default async function DashboardHomePage() {
         hasPublishedBefore={venue.firstPublishedAt !== null}
         categories={categoryStats?.total ?? 0}
         items={itemStats?.total ?? 0}
+        venueName={venue.name}
+        slug={venue.slug}
       />
     </main>
   );

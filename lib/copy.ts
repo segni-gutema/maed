@@ -141,8 +141,43 @@ export const onboardingCopy = {
   saving: "Saving…",
 } as const;
 
-export const WHATSAPP_URL =
-  "https://wa.me/251935969017?text=Hi%20maed%20%E2%80%94%20I%20need%20help%20signing%20in.";
+/**
+ * Approved contact block. Source of truth: `proposal/marketing-legal-copy`
+ * "Contact block (use everywhere)".
+ */
+export const contactCopy = {
+  whatsappNumber: "251935969017",
+  whatsappUrl: "https://wa.me/251935969017",
+  telegramHandle: "@segnigutema",
+  telegramUrl: "https://t.me/segnigutema",
+  email: "segnigutema7@gmail.com",
+} as const;
+
+/**
+ * Feedback modal and card copy. Source of truth: `proposal/screen-flows` §8
+ * and §11.5, with live support contacts from the approved contact block.
+ */
+export const feedbackCopy = {
+  modal: {
+    title: "Tell us what's confusing",
+    subtitle: "We read every message during the pilot.",
+    label: "What happened?",
+    placeholder: "Tell us what you were trying to do.",
+    note: "We'll include your venue and the screen you were on so we can find the issue faster.",
+    noteLimitReached: "Character limit reached.",
+    cta: "Open WhatsApp",
+    cancel: "Cancel",
+    fallbackPrefix: "Prefer Telegram or email?",
+    noteFallback: "I was trying to…",
+    missingVenue: "not set",
+    missingSlug: "not set",
+    missingRoute: "unknown",
+  },
+  card: {
+    title: "Something confusing?",
+    body: "Tell us on WhatsApp — we'll fix it.",
+  },
+} as const;
 
 /**
  * Category management copy. Source of truth: `proposal/screen-flows` §2.1,
@@ -428,7 +463,6 @@ export const settingsCopy = {
   supportGroup: "Support",
   sendFeedback: "Send feedback",
   whatsappSupport: "WhatsApp support",
-  supportUrl: "https://wa.me/251935969017",
   dangerZone: "Danger zone",
   pilotGroup: "Pilot",
   unpublish: "Unpublish menu",

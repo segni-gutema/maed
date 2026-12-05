@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DEMO_MENU_PATH } from "@/app/lib/demo";
+import { contactCopy } from "@/lib/copy";
 import { Wordmark } from "./wordmark";
 
 export function Footer() {
@@ -85,7 +86,7 @@ export function Footer() {
               <ul className="flex flex-col gap-2 list-none p-0 m-0">
                 <li>
                   <a
-                    href="https://wa.me/251935969017"
+                    href={contactCopy.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-accent transition-colors"
@@ -95,20 +96,20 @@ export function Footer() {
                 </li>
                 <li>
                   <a
-                    href="https://t.me/segnigutema"
+                    href={contactCopy.telegramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-accent transition-colors"
                   >
-                    Telegram: @segnigutema
+                    Telegram: {contactCopy.telegramHandle}
                   </a>
                 </li>
                 <li>
                   <a
-                    href="mailto:segnigutema7@gmail.com"
+                    href={`mailto:${contactCopy.email}`}
                     className="hover:text-accent transition-colors"
                   >
-                    Email: segnigutema7@gmail.com
+                    Email: {contactCopy.email}
                   </a>
                 </li>
               </ul>
