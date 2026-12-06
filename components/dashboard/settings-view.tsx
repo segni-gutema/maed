@@ -1608,14 +1608,14 @@ function ImageField({
           <div className="flex flex-col gap-1 pb-0.5">
             <label
               htmlFor={id}
-              className="min-h-9 cursor-pointer rounded-lg border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 py-1.5 text-center text-[12.5px] font-semibold"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 py-1.5 text-center text-[12.5px] font-semibold"
             >
               {settingsCopy.venueSheet.photoChange}
             </label>
             <button
               type="button"
               onClick={onClear}
-              className="min-h-9 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-[var(--maed-danger)] hover:bg-[var(--maed-danger-bg)]"
+              className="min-h-11 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold text-[var(--maed-danger)] hover:bg-[var(--maed-danger-bg)]"
             >
               {settingsCopy.venueSheet.photoRemove}
             </button>

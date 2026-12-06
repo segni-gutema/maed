@@ -27,7 +27,7 @@ export function Header() {
             <Link
               key={link.href}
               href={link.href}
-              className="transition-colors hover:text-accent-dark"
+              className="inline-flex min-h-11 items-center transition-colors hover:text-accent-dark"
             >
               {link.label}
             </Link>
@@ -37,7 +37,7 @@ export function Header() {
         <div className="hidden items-center gap-3 md:flex">
           <Link
             href="/sign-in"
-            className="text-sm font-medium text-coffee transition-colors hover:text-accent-dark"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-coffee transition-colors hover:text-accent-dark"
           >
             Sign in
           </Link>

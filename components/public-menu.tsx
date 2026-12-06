@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { cn } from "@/lib/utils";
 import type { PublicMenu, PublicMenuCategory } from "@/app/lib/public-menu/menu";
 import {
   MENU_NOT_FOUND_COPY,
@@ -170,12 +169,7 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
         />
       )}
 
-      <div
-        className={cn(
-          "min-w-0 flex-1",
-          !item.isAvailable && "opacity-[0.58]",
-        )}
-      >
+      <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="break-words font-heading text-lg leading-snug text-coffee">
             {item.name}
@@ -191,8 +185,13 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
           </p>
         )}
 
-        {item.tags.length > 0 && (
+        {(item.tags.length > 0 || !item.isAvailable) && (
           <ul className="mt-2 flex flex-wrap gap-1.5">
+            {!item.isAvailable && (
+              <li className="rounded-full border border-coffee-light bg-surface px-2.5 py-1 text-xs font-semibold text-coffee-light">
+                Sold out
+              </li>
+            )}
             {item.tags.map((tag) => (
               <li
                 key={tag}
@@ -204,12 +203,6 @@ function ItemCard({ item }: { item: PublicMenuCategory["items"][number] }) {
           </ul>
         )}
       </div>
-
-      {!item.isAvailable && (
-        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md border border-sold-out bg-paper/90 px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap text-sold-out">
-          Sold out
-        </span>
-      )}
     </article>
   );
 }

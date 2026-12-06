@@ -255,7 +255,7 @@ export function MenuItems({ categoryId, categoryName, published, items }: Props)
                         aria-label={`Price for ${row.name}`}
                         aria-invalid={error ? true : undefined}
                         aria-describedby={error ? `price-error-${row.id}` : undefined}
-                        className={`h-[34px] w-[86px] rounded-lg border-[1.5px] bg-[var(--maed-surface)] px-1.5 text-[13px] font-semibold text-[var(--maed-coffee)] outline-none ${
+                        className={`h-11 w-[86px] rounded-lg border-[1.5px] bg-[var(--maed-surface)] px-1.5 text-[13px] font-semibold text-[var(--maed-coffee)] outline-none ${
                           error
                             ? "border-[var(--maed-danger)]"
                             : "border-[var(--maed-accent)] focus:shadow-[0_0_0_3px_var(--maed-accent-light)]"
@@ -279,7 +279,7 @@ export function MenuItems({ categoryId, categoryName, published, items }: Props)
                       type="button"
                       onClick={() => beginPriceEdit(row)}
                       aria-label={`Edit price for ${row.name}`}
-                      className="min-h-[34px] rounded-lg border border-dashed border-[var(--maed-border-strong)] bg-[var(--maed-paper)] px-2.5 py-2 text-[12.5px] font-bold whitespace-nowrap text-[var(--maed-coffee)] active:border-[var(--maed-accent)] active:bg-[var(--maed-accent-light)]"
+                      className="min-h-11 rounded-lg border border-dashed border-[var(--maed-border-strong)] bg-[var(--maed-paper)] px-2.5 py-2 text-[12.5px] font-bold whitespace-nowrap text-[var(--maed-coffee)] active:border-[var(--maed-accent)] active:bg-[var(--maed-accent-light)]"
                     >
                       {formatPrice(row.priceSantim)}
                     </button>
@@ -294,17 +294,21 @@ export function MenuItems({ categoryId, categoryName, published, items }: Props)
                         : `Mark ${row.name} available`
                     }
                     onClick={() => void toggleAvailability(row)}
-                    className={`relative h-7 w-[46px] rounded-full transition-colors ${
-                      row.isAvailable
-                        ? "bg-[var(--maed-live)]"
-                        : "bg-[var(--maed-border-strong)]"
-                    }`}
+                    className="relative h-11 w-12 shrink-0"
                   >
                     <span
-                      className={`absolute top-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.22)] transition-all ${
-                        row.isAvailable ? "left-[21px]" : "left-[3px]"
+                      className={`absolute top-1/2 left-1/2 block h-7 w-[46px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors ${
+                        row.isAvailable
+                          ? "bg-[var(--maed-live)]"
+                          : "bg-[var(--maed-border-strong)]"
                       }`}
-                    />
+                    >
+                      <span
+                        className={`absolute top-[3px] size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.22)] transition-all ${
+                          row.isAvailable ? "left-[21px]" : "left-[3px]"
+                        }`}
+                      />
+                    </span>
                   </button>
                 </div>
               </div>

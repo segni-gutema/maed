@@ -183,7 +183,7 @@ export function FeedbackTrigger({
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Send feedback"
-          className="inline-grid size-9 shrink-0 place-items-center rounded-full text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
+          className="inline-grid size-11 shrink-0 place-items-center rounded-full text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
         >
           <MessageCircle className="size-5" aria-hidden />
         </button>

@@ -64,7 +64,7 @@ export function Faq() {
             id={`faq-${index + 1}`}
             className="group scroll-mt-24 border-b border-[var(--maed-border)] py-4 last:border-b-0"
           >
-            <summary className="flex cursor-pointer list-none items-start justify-between gap-4 text-left font-display text-lg leading-snug text-coffee [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-4 py-1 text-left font-display text-lg leading-snug text-coffee [&::-webkit-details-marker]:hidden">
               <span>{faq.question}</span>
               <Plus
                 className="mt-0.5 size-5 shrink-0 text-accent-dark transition-transform group-open:rotate-45"

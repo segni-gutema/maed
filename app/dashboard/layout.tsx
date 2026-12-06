@@ -16,7 +16,10 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     <div className="flex min-h-svh flex-col bg-[var(--maed-paper-dark)] pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-6">
       <header className="sticky top-0 z-20 border-b border-[var(--maed-border)] bg-[var(--maed-paper)]">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-2">
-          <Link href="/dashboard" className="inline-flex items-baseline gap-1">
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 items-center gap-1"
+          >
             <span className="font-[family-name:var(--font-display)] text-[23px] leading-none font-bold tracking-[-0.02em]">
               maed
             </span>
@@ -33,7 +36,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             <form action={signOutAction}>
               <button
                 type="submit"
-                className="min-h-9 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
+                className="min-h-11 rounded-full border border-[var(--maed-border-strong)] bg-[var(--maed-surface)] px-3 text-[12.5px] font-semibold text-[var(--maed-coffee)] hover:bg-[var(--maed-paper-dark)]"
               >
                 Sign out
               </button>

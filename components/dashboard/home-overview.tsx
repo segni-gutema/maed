@@ -205,7 +205,7 @@ export function HomeOverview({
                 type="button"
                 onClick={() => void copyLink()}
                 aria-label={homeCopy.copyLink}
-                className="inline-grid size-[34px] shrink-0 place-items-center rounded-full text-[var(--maed-accent-dark)] hover:bg-[var(--maed-paper-dark)]"
+                className="inline-grid size-11 shrink-0 place-items-center rounded-full text-[var(--maed-accent-dark)] hover:bg-[var(--maed-paper-dark)]"
               >
                 <Copy className="size-[17px]" aria-hidden />
               </button>

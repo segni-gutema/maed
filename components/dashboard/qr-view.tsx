@@ -216,7 +216,7 @@ export function QrView({
                       type="button"
                       onClick={() => setOrientation(value)}
                       aria-pressed={orientation === value}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors ${
+                      className={`min-h-11 rounded-full px-3 text-[11px] font-semibold capitalize transition-colors ${
                         orientation === value
                           ? "bg-white text-[var(--maed-coffee)] shadow-[0_1px_2px_rgba(31,26,23,0.08)]"
                           : "text-[var(--maed-muted)]"

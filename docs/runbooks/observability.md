@@ -14,6 +14,8 @@ Configuration lives in:
 - `sentry.server.config.ts` — Node runtime
 - `sentry.edge.config.ts` — edge runtime
 - `instrumentation-client.ts` — browser runtime and App Router navigation
+  (loaded after idle on owner surfaces; guest surfaces only load it when an
+  error is reported, to protect the public-menu JS budget)
 - `instrumentation.ts` — server registration and `onRequestError`
 - `next.config.ts` — `withSentryConfig`, source maps, `/monitoring` tunnel
 

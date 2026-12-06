@@ -39,7 +39,7 @@ export default async function DashboardPreviewPage() {
         <Link
           href="/dashboard"
           aria-label="Close preview"
-          className="-mr-1.5 inline-grid size-[38px] shrink-0 place-items-center rounded-full text-[var(--maed-paper)] hover:bg-white/10"
+          className="-mr-1.5 inline-grid size-11 shrink-0 place-items-center rounded-full text-[var(--maed-paper)] hover:bg-white/10"
         >
           <X className="size-5" aria-hidden />
         </Link>
