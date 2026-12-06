@@ -14,6 +14,7 @@ import {
   isSessionExpired,
   type SessionExpiredResult,
 } from "@/lib/session-expired";
+import { nextSortOrder } from "@/lib/sort-order";
 import {
   ITEM_TAGS,
   itemNameError,
@@ -220,7 +221,7 @@ export async function createItemAction(
           photoUrl: valid.value.photoUrl,
           isAvailable: valid.value.isAvailable,
           tags: valid.value.tags,
-          sortOrder: (aggregate?.last ?? -1) + 1,
+          sortOrder: nextSortOrder(aggregate?.last),
         })
         .returning({ id: item.id });
 

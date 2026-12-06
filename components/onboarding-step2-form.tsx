@@ -127,6 +127,7 @@ export function OnboardingStep2Form({ initial }: { initial: Step2Initial }) {
     setter((prev) => ({ ...prev, status: "uploading", progress: 0, error: null }));
     try {
       const url = await uploadImageFile(image.file, {
+        field: kind,
         onProgress: (percent) => {
           setter((prev) => ({ ...prev, progress: percent }));
         },
@@ -148,9 +149,13 @@ export function OnboardingStep2Form({ initial }: { initial: Step2Initial }) {
     setSaveError(null);
 
     const logoUrl = await uploadField(logo, "logo", setLogo);
-    const coverUrl = await uploadField(cover, "cover", setCover);
+    if (logo.file && logoUrl === null) {
+      setSaveError(onboardingCopy.saveError);
+      return;
+    }
 
-    if ((logo.file && logo.status !== "done") || (cover.file && cover.status !== "done")) {
+    const coverUrl = await uploadField(cover, "cover", setCover);
+    if (cover.file && coverUrl === null) {
       setSaveError(onboardingCopy.saveError);
       return;
     }

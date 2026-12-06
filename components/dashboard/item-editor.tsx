@@ -99,6 +99,13 @@ type PhotoState = {
 // arming the discard guard again.
 const RELEASED_EDITOR_KEY = "maed:item-editor-released";
 
+/** The subset of the Navigation API's `navigate` event this guard relies on. */
+type NavigateLikeEvent = Event & {
+  readonly navigationType: string;
+  readonly hashChange: boolean;
+  readonly destination?: { readonly url: string };
+};
+
 const buttonBase =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55";
 const primaryButton =
@@ -354,11 +361,46 @@ export function ItemEditor({ mode, categoryId, published, initial }: Props) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty, uploadInProgress]);
 
-  // App Router back navigation does not fire beforeunload. When a dirty form
-  // sees popstate, restore the editor entry and ask before discarding. A saved
-  // or discarded editor can still come back from the Router cache, so the
-  // release marker bounces that stale draft straight to the category.
+  // App Router back navigation does not fire beforeunload. The Navigation API
+  // is the only place to stop a same-document history traversal before the
+  // router commits it: a popstate listener runs after the destination has
+  // already replaced this editor. Cancel a Back/Forward into a different
+  // entry, ask before discarding, and leave the current URL untouched.
   useEffect(() => {
+    const navigationApi = (
+      window as unknown as {
+        navigation?: {
+          addEventListener(
+            type: "navigate",
+            listener: (event: NavigateLikeEvent) => void,
+          ): void;
+          removeEventListener(
+            type: "navigate",
+            listener: (event: NavigateLikeEvent) => void,
+          ): void;
+        };
+      }
+    ).navigation;
+    if (!navigationApi) return;
+
+    function onNavigate(event: NavigateLikeEvent): void {
+      if (event.navigationType !== "traverse" || event.hashChange) return;
+      if (leavingRef.current || !isDirtyRef.current) return;
+      if (event.destination?.url === window.location.href) return;
+      event.preventDefault();
+      setConfirmDiscard(true);
+    }
+
+    navigationApi.addEventListener("navigate", onNavigate);
+    return () => navigationApi.removeEventListener("navigate", onNavigate);
+  }, []);
+
+  // Browsers without the Navigation API fall back to popstate, restoring the
+  // editor entry after the fact. A saved or discarded editor can still come
+  // back from the Router cache, so the release marker bounces that stale
+  // draft straight to the category.
+  useEffect(() => {
+    if ((window as unknown as { navigation?: unknown }).navigation) return;
     function onPopState() {
       try {
         const raw = window.sessionStorage.getItem(RELEASED_EDITOR_KEY);

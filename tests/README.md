@@ -155,6 +155,9 @@ test("publishing writes a funnel event", async ({ context, page }) => {
   timestamp).
 - Keep tests independent of production services, real email, Google OAuth, and
   real Blob credentials.
+- The checks that cannot run here (Google consent, real phone scan, print-shop
+  PDF, real 4G, platform settings, restore drill) are listed in
+  `docs/runbooks/manual-checks.md`.
 
 ## Failure artifacts
 
