@@ -127,6 +127,7 @@ test("malformed slug returns the branded 404 with noindex", async ({ page }) => 
   const response = await page.goto("/m/Not_A_Slug");
 
   expect(response?.status()).toBe(404);
+  expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(
     page.getByRole("heading", { name: "We couldn't find that menu." }),
   ).toBeVisible();
@@ -228,6 +229,7 @@ test("unpublished known slug is a branded 404 with no venue name", async ({
   const response = await page.goto(`/m/${slug}`);
 
   expect(response?.status()).toBe(404);
+  expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(
     page.getByRole("heading", { name: "This menu isn't available right now." }),
   ).toBeVisible();
@@ -249,6 +251,7 @@ test("unknown and deleted slugs show the branded 404 copy", async ({ page }) => 
   const unknownResponse = await page.goto(`/m/${unknown}`);
 
   expect(unknownResponse?.status()).toBe(404);
+  expect(unknownResponse?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(
     page.getByRole("heading", { name: "We couldn't find that menu." }),
   ).toBeVisible();
@@ -286,6 +289,7 @@ test("retired slug is treated as unknown", async ({ page }) => {
   const response = await page.goto(`/m/${slug}`);
 
   expect(response?.status()).toBe(404);
+  expect(response?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(
     page.getByRole("heading", { name: "We couldn't find that menu." }),
   ).toBeVisible();

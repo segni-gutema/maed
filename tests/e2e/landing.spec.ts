@@ -275,6 +275,34 @@ test.describe("landing page (#26)", () => {
     );
   });
 
+  test("contact links and legal destinations are real hrefs", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    const footer = page.getByRole("contentinfo");
+    await expect(
+      footer.getByRole("link", { name: "WhatsApp: +251 935 969 017" }),
+    ).toHaveAttribute("href", "https://wa.me/251935969017");
+    await expect(
+      footer.getByRole("link", { name: "Telegram: @segnigutema" }),
+    ).toHaveAttribute("href", "https://t.me/segnigutema");
+    await expect(
+      footer.getByRole("link", { name: "Email: segnigutema7@gmail.com" }),
+    ).toHaveAttribute("href", "mailto:segnigutema7@gmail.com");
+    await expect(
+      footer.getByRole("link", { name: "Privacy Policy" }),
+    ).toHaveAttribute("href", "/privacy");
+    await expect(
+      footer.getByRole("link", { name: "Terms of Service" }),
+    ).toHaveAttribute("href", "/terms");
+  });
+
+  test("unknown routes return a 404", async ({ page }) => {
+    const response = await page.goto("/this-route-does-not-exist");
+    expect(response?.status()).toBe(404);
+  });
+
   test("has no horizontal scroll at 320 px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 720 });
     await page.goto("/");

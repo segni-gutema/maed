@@ -279,10 +279,20 @@ test("dirty edits prompt on back and close, while instant fields do not", async 
   await openCategory(page, categoryId);
   await page.getByRole("link", { name: /Kitfo Available/ }).click();
   await expect(page.getByRole("heading", { name: "Edit dish" })).toBeVisible();
+  // Back navigation is guarded by a client-side listener; wait for the editor
+  // to hydrate before typing so the input reaches React state, not just the DOM.
+  await page.waitForLoadState("networkidle");
   await expect(page.getByLabel("Price (ETB)")).toHaveValue("450.5");
 
   await page.getByLabel("Dish name").fill("Kitfo Wolaita");
-  await page.goBack();
+  // A state-driven counter proves React has committed the edit before the
+  // browser history traversal fires; the guard reads the committed state.
+  await page.getByLabel(/Description/).fill("x");
+  await expect(page.getByText("1/200")).toBeVisible();
+  // Emulate the browser Back button directly. The guard cancels the traversal
+  // before the router commits it, so page.goBack() would wait for a navigation
+  // that intentionally never happens.
+  await page.evaluate(() => window.history.back());
   await expect(
     page.getByRole("dialog", { name: "Discard changes?" }),
   ).toBeVisible();
@@ -317,7 +327,7 @@ test("dirty edits prompt on back and close, while instant fields do not", async 
   await page.goto(`/dashboard/menu/${categoryId}/${itemId}`);
   await page.getByLabel("Dish name").fill("Kitfo Draft");
   await page.getByLabel("Dish name").fill("Kitfo");
-  await page.goBack();
+  await page.evaluate(() => window.history.back());
   await expect(page).toHaveURL(new RegExp(`/dashboard/menu/${categoryId}$`));
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

@@ -14,6 +14,7 @@ import {
   type CategoryNameIssue,
 } from "@/lib/category";
 import { categoryCopy } from "@/lib/copy";
+import { nextSortOrder } from "@/lib/sort-order";
 
 const categoryInputSchema = z.object({
   name: z.string(),
@@ -135,7 +136,7 @@ export async function createCategoryAction(
           venueId: venue.id,
           name: valid.name,
           description: valid.description,
-          sortOrder: (aggregate?.last ?? -1) + 1,
+          sortOrder: nextSortOrder(aggregate?.last),
         })
         .returning({ id: category.id });
 
