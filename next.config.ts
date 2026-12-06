@@ -34,6 +34,9 @@ export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: {
+    deleteSourcemapsAfterUpload: true,
+  },
   // Browser events go through the app origin, so ad blockers do not drop them.
   // `tunnelRoute` is deprecated in SDK v11 but still supported; the runbook
   // fixes the public path at `/monitoring`, so the newer `tunnel: true` form
