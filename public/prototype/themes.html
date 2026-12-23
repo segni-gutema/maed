@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en" data-theme="classic" data-logo="1" data-cover="1" data-long="1" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE — maed themes</title>
+<!--
+  THROWAWAY PROTOTYPE for wayfinder ticket #70 (appearance and themes).
+  Five preset themes on a mock public menu, with logo/cover/long Amharic-name
+  toggles and a theme-picker sheet. Not production code. Delete after review.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+[data-theme="classic"]{
+  --bg:#fffbf5; --bg2:#f7f1e8; --surface:#ffffff;
+  --text:#1f1a17; --muted:#7a6a60; --muted2:#5c4b42;
+  --accent:#d94826; --accent-ink:#b93a1d; --accent-soft:#fdede8; --on-accent:#ffffff;
+  --gold:#e88d2a; --gold-soft:#fdf3e3; --gold-ink:#8a4a12;
+  --border:#eadfd6; --border-strong:#d8c9bc; --soldout:#9a8a7a;
+}
+[data-theme="coffee"]{
+  --bg:#221712; --bg2:#2a1d16; --surface:#2f211a;
+  --text:#f7eadc; --muted:#c8b09d; --muted2:#dcc6b5;
+  --accent:#e88d2a; --accent-ink:#f2a94f; --accent-soft:#3a2a1f; --on-accent:#221712;
+  --gold:#f0b45e; --gold-soft:#3a2a1f; --gold-ink:#f6c87f;
+  --border:#4a3529; --border-strong:#5e4536; --soldout:#a78e7c;
+}
+[data-theme="garden"]{
+  --bg:#f3f6ee; --bg2:#e9efe2; --surface:#ffffff;
+  --text:#223026; --muted:#61715f; --muted2:#465845;
+  --accent:#3f6b46; --accent-ink:#2f5536; --accent-soft:#e4efe1; --on-accent:#ffffff;
+  --gold:#b07a2a; --gold-soft:#f4ead6; --gold-ink:#7a5316;
+  --border:#d8e2d2; --border-strong:#c3d1bb; --soldout:#8a9a86;
+}
+[data-theme="midnight"]{
+  --bg:#151311; --bg2:#1c1917; --surface:#221f1c;
+  --text:#f4ece2; --muted:#b7a89b; --muted2:#d0c1b4;
+  --accent:#e0603a; --accent-ink:#f07a55; --accent-soft:#3a241d; --on-accent:#1a1210;
+  --gold:#e0a04a; --gold-soft:#3a2d1e; --gold-ink:#f0bb72;
+  --border:#3a332e; --border-strong:#4d443d; --soldout:#9c8d81;
+}
+[data-theme="market"]{
+  --bg:#f6ead9; --bg2:#efe0c9; --surface:#fff8ee;
+  --text:#2b1d16; --muted:#6f5748; --muted2:#523d31;
+  --accent:#a62c22; --accent-ink:#8a1f18; --accent-soft:#f7ded6; --on-accent:#ffffff;
+  --gold:#c98a2e; --gold-soft:#f7ead2; --gold-ink:#8a5a13;
+  --border:#e6d2bc; --border-strong:#d6bda1; --soldout:#9b8573;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;padding-bottom:132px;background:var(--bg);color:var(--text);
+  font-family:'DM Sans','Noto Sans Ethiopic',system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;transition:background .18s,color .18s;
+}
+body.locked{overflow:hidden}
+.display{font-family:'Playfair Display','Noto Sans Ethiopic',Georgia,serif}
+.menu{max-width:720px;margin:0 auto;min-height:100dvh;background:var(--bg)}
+.prototype-flag{
+  position:fixed;top:10px;left:10px;z-index:70;background:#151311;color:#f7f1e8;
+  font-size:9px;letter-spacing:.12em;font-weight:800;padding:5px 8px;border-radius:999px;
+  border:1px solid #4a403a;opacity:.92;
+}
+.cover{position:relative;height:200px;overflow:hidden;background:var(--bg2)}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(0,0,0,.02) 30%,color-mix(in srgb,var(--bg) 88%,transparent) 100%),
+    linear-gradient(90deg,color-mix(in srgb,var(--accent) 20%,transparent),transparent 62%);
+}
+.cover .pattern{position:absolute;inset:0;display:none;background:
+  radial-gradient(circle at 18% 28%,color-mix(in srgb,var(--accent) 48%,transparent),transparent 46%),
+  radial-gradient(circle at 82% 72%,color-mix(in srgb,var(--gold) 50%,transparent),transparent 46%),
+  repeating-linear-gradient(135deg,transparent 0 14px,color-mix(in srgb,var(--text) 6%,transparent) 14px 15px),
+  var(--bg2);
+}
+html[data-cover="0"] .cover img{display:none}
+html[data-cover="0"] .cover .pattern{display:block}
+.venue-body{padding:0 20px 2px;position:relative}
+.logo-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:-36px}
+.logo{
+  width:70px;height:70px;border-radius:20px;display:grid;place-items:center;flex:none;
+  background:var(--surface);border:4px solid var(--accent);color:var(--accent-ink);
+  box-shadow:0 12px 26px rgba(0,0,0,.18);
+  font-family:'Noto Sans Ethiopic',sans-serif;font-size:30px;font-weight:700;line-height:1;
+}
+html[data-logo="0"] .logo{display:none}
+html[data-logo="0"] .logo-row{justify-content:flex-end}
+.lang-switch{
+  display:inline-flex;align-items:center;gap:2px;background:var(--surface);
+  border:1px solid var(--border);border-radius:999px;padding:3px;
+  box-shadow:0 4px 14px rgba(0,0,0,.08);font-size:12px;
+}
+.lang-switch button{
+  border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;
+  padding:6px 10px;border-radius:999px;cursor:pointer;
+}
+.lang-switch button.active{background:var(--accent-soft);color:var(--accent-ink)}
+.lang-switch .sep{color:var(--border-strong);font-size:10px}
+.venue-name{
+  font-size:clamp(30px,6.2vw,40px);line-height:1.08;letter-spacing:-.015em;
+  margin:14px 0 5px;font-weight:600;overflow-wrap:anywhere;
+}
+html[data-long="1"] .venue-name{font-size:clamp(25px,5.2vw,33px)}
+.venue-tagline{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.quick-facts{
+  list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;
+  padding:0;margin:13px 0 0;font-size:13.5px;color:var(--muted2);
+}
+.quick-facts li{display:inline-flex;align-items:center;gap:6px;min-height:26px}
+.quick-facts a{
+  color:var(--accent-ink);text-decoration:none;font-weight:700;
+  border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+}
+.open-dot{
+  width:7px;height:7px;border-radius:50%;background:#2f8a4a;flex:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,#2f8a4a 20%,transparent);
+}
+
+.search-wrap{padding:16px 20px 0}
+.search{
+  display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  box-shadow:0 2px 0 rgba(0,0,0,.02);
+}
+.search svg{width:18px;height:18px;color:var(--muted);flex:none}
+.search input{
+  flex:1;min-width:0;border:0;background:transparent;color:var(--text);
+  font:inherit;font-size:15px;outline:none;
+}
+.search input::placeholder{color:var(--muted)}
+.chips{
+  position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;
+  padding:12px 20px;margin-top:14px;scrollbar-width:none;
+  background:color-mix(in srgb,var(--bg) 94%,transparent);
+  backdrop-filter:blur(8px);border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+}
+.chips::-webkit-scrollbar{display:none}
+.chips a{
+  flex:none;padding:9px 14px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted2);text-decoration:none;
+  font-size:13.5px;font-weight:600;
+}
+.chips a:hover{border-color:var(--accent);color:var(--accent-ink)}
+.category{padding:26px 20px 0;scroll-margin-top:64px}
+.category h2{font-size:26px;margin:0 0 4px;font-weight:600;line-height:1.2}
+.cat-desc{margin:0 0 6px;color:var(--muted);font-size:13.5px;line-height:1.45}
+.dishes{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
+.dishes li{border-bottom:1px solid var(--border)}
+.dish{
+  display:flex;gap:14px;width:100%;padding:16px 0;background:transparent;border:0;
+  text-align:left;color:inherit;font:inherit;cursor:pointer;
+}
+.dish:hover .dish-name{color:var(--accent-ink)}
+.dish:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.dish img{
+  width:88px;height:88px;border-radius:14px;object-fit:cover;flex:none;
+  border:1px solid var(--border);background:var(--bg2);
+}
+.dish-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.dish-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.dish-name{
+  font-family:'Playfair Display','Noto Sans Ethiopic',Georgia,serif;
+  font-size:19px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;
+}
+.price{
+  flex:none;font-weight:700;color:var(--accent-ink);font-size:16px;
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.dish-desc{
+  font-size:13.5px;line-height:1.45;color:var(--muted);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tag{
+  display:inline-flex;align-items:center;border-radius:999px;
+  padding:3px 8px;font-size:11px;font-weight:600;line-height:1.4;
+}
+.tag-gold{background:var(--gold-soft);color:var(--gold-ink)}
+.tag-accent{background:var(--accent-soft);color:var(--accent-ink)}
+.tag-sold{background:transparent;color:var(--soldout);border:1px solid var(--border-strong)}
+.dish[data-soldout="1"] .dish-name{color:var(--soldout)}
+.venue-info{margin:34px 20px 0;padding:22px 0 8px;border-top:1px solid var(--border)}
+.venue-info h2{font-size:24px;margin:0 0 16px;font-weight:600}
+.info-grid{display:grid;gap:20px}
+.info-block h3{
+  font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 8px;font-weight:700;
+}
+.hours{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:13.5px}
+.hours span:nth-child(odd){color:var(--muted)}
+.wifi{display:flex;flex-wrap:wrap;gap:8px}
+.wifi-row{
+  display:flex;align-items:center;gap:10px;background:var(--surface);
+  border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:13px;
+}
+.wifi-row strong{font-weight:700}
+.copy{
+  border:1px solid var(--border-strong);background:transparent;color:var(--accent-ink);
+  border-radius:8px;padding:4px 8px;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer;
+}
+.socials{display:flex;flex-wrap:wrap;gap:10px 16px;font-size:13.5px}
+.socials a{color:var(--accent-ink);text-decoration:none;font-weight:700}
+footer{
+  margin-top:30px;border-top:1px solid var(--border);
+  padding:20px 20px 34px;text-align:center;color:var(--muted);font-size:12.5px;
+}
+footer p{margin:2px 0}
+.proto-bar{
+  position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:80;
+  width:min(700px,calc(100vw - 24px));background:#151311;color:#f7f1e8;
+  border:1px solid #3a332e;border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.4);
+  padding:10px 12px;font-family:'DM Sans',system-ui,sans-serif;font-size:12px;
+}
+.proto-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.proto-tag{
+  font-size:9px;letter-spacing:.12em;font-weight:800;color:#151311;
+  background:#e0a04a;border-radius:999px;padding:3px 7px;
+}
+.proto-bar button{
+  font:inherit;color:inherit;background:#2a2421;border:1px solid #4a403a;
+  border-radius:8px;padding:5px 9px;cursor:pointer;
+}
+.proto-bar button:hover{background:#3a312c}
+.proto-bar button[aria-pressed="true"]{background:#e0a04a;color:#151311;border-color:#e0a04a;font-weight:700}
+#themeName{min-width:100px;text-align:center;font-weight:700}
+.swatches{display:flex;gap:5px;margin-left:2px}
+.swatch{width:16px;height:16px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer}
+.swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 1px #fff}
+#openPicker{margin-left:auto}
+.toggles{gap:6px;margin-top:6px}
+.sheet-overlay{
+  position:fixed;inset:0;z-index:90;background:rgba(20,16,14,.58);
+  display:flex;align-items:flex-end;justify-content:center;padding:0;
+}
+.sheet-overlay[hidden]{display:none}
+@media(min-width:640px){.sheet-overlay{align-items:center;padding:24px}}
+.sheet{
+  background:#fffbf5;color:#1f1a17;width:min(580px,100%);max-height:88dvh;
+  overflow:auto;border-radius:22px 22px 0 0;box-shadow:0 24px 70px rgba(0,0,0,.32);
+  position:relative;font-family:'DM Sans','Noto Sans Ethiopic',system-ui,sans-serif;
+}
+@media(min-width:640px){.sheet{border-radius:22px}}
+.sheet-head{padding:20px 20px 8px;display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.sheet-close{
+  width:36px;height:36px;border-radius:50%;border:1px solid #e6d9ce;background:#fff;
+  color:#1f1a17;font-size:20px;line-height:1;cursor:pointer;flex:none;
+}
+.eyebrow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:#8a7668;margin:0 0 4px}
+.sheet h2{font-family:'Playfair Display',Georgia,serif;font-size:26px;margin:0 0 4px}
+.sheet p{margin:0;color:#6f5d52;font-size:13px;line-height:1.45}
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 20px 8px}
+@media(min-width:520px){.theme-grid{grid-template-columns:repeat(3,1fr)}}
+.theme-card{
+  border:1.5px solid #e6d9ce;background:#fff;border-radius:14px;padding:8px;
+  text-align:left;cursor:pointer;color:#1f1a17;font:inherit;position:relative;
+}
+.theme-card[aria-pressed="true"]{border-color:#b93a1d;box-shadow:0 0 0 3px rgba(185,58,29,.12)}
+.theme-card .mini{
+  display:block;height:78px;border-radius:10px;overflow:hidden;position:relative;
+  background:var(--bg);border:1px solid var(--border);padding:8px;
+}
+.mini .mini-band{
+  display:block;height:22px;border-radius:6px;margin-bottom:6px;
+  background:linear-gradient(135deg,var(--accent),var(--gold));
+}
+.mini .mini-line{display:block;height:6px;border-radius:999px;background:var(--text);opacity:.85;width:70%;margin-bottom:4px}
+.mini .mini-line.short{display:block;width:45%;opacity:.45}
+.mini .mini-price{position:absolute;right:8px;bottom:7px;font-size:9px;font-weight:800;color:var(--accent-ink)}
+.theme-card .card-label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:7px;font-size:12px;font-weight:700}
+.theme-card .pro{font-size:8px;letter-spacing:.08em;text-transform:uppercase;background:#1f1a17;color:#fffbf5;border-radius:999px;padding:2px 5px}
+.theme-card .free{font-size:8px;letter-spacing:.08em;text-transform:uppercase;background:#eaf5ec;color:#2f6b3a;border-radius:999px;padding:2px 5px}
+.theme-card .card-sub{display:block;font-size:10px;color:#8a7668;margin-top:2px;font-weight:500}
+.picker-note{padding:4px 20px 20px;font-size:11.5px;color:#8a7668}
+.dish-sheet{
+  background:var(--surface);color:var(--text);border-radius:22px 22px 0 0;
+  max-height:86dvh;
+}
+@media(min-width:640px){.dish-sheet{border-radius:22px;width:min(460px,100%)}}
+.dish-sheet .sheet-close{
+  position:absolute;top:12px;right:12px;z-index:2;
+  background:color-mix(in srgb,var(--surface) 82%,transparent);
+  color:var(--text);border-color:var(--border);backdrop-filter:blur(6px);
+}
+.dish-hero{height:220px;width:100%;object-fit:cover;display:block;background:var(--bg2)}
+.dish-body{padding:18px 20px 26px}
+.dish-body h2{
+  font-family:'Playfair Display','Noto Sans Ethiopic',Georgia,serif;
+  font-size:26px;line-height:1.18;margin:0 0 6px;overflow-wrap:anywhere;
+}
+.dish-body .price{font-size:20px;margin-bottom:10px}
+.dish-body p{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
+.dish-body .tags{margin-top:10px}
+@media(max-width:420px){
+  .cover{height:170px}
+  .dish img{width:74px;height:74px}
+  .dish-name{font-size:17px}
+  .price{font-size:14.5px}
+  .proto-bar{font-size:11px;bottom:8px}
+  #themeName{min-width:84px}
+}
+
+</style>
+</head>
+<body>
+<div class="prototype-flag">PROTOTYPE · THEMES</div>
+<main class="menu">
+<header class="venue">
+  <div class="cover">
+    <img src="../demo/buna.webp" alt="">
+    <div class="pattern"></div>
+  </div>
+  <div class="venue-body">
+    <div class="logo-row">
+      <div class="logo" aria-hidden="true">ቡ</div>
+      <div class="lang-switch" role="group" aria-label="Menu language">
+        <button type="button" data-set-lang="am">አማርኛ</button>
+        <span class="sep">|</span>
+        <button type="button" data-set-lang="en">English</button>
+      </div>
+    </div>
+    <h1 class="venue-name display"
+      data-en="Buna House" data-am="ቡና ሀውስ"
+      data-long-en="Buna House Restaurant" data-long-am="ቡና ሀውስ ሬስቶራንት"></h1>
+    <p class="venue-tagline"
+      data-en="Coffee, breakfast and Ethiopian classics"
+      data-am="ቡና፣ ቁርስ እና የኢትዮጵያ ምግቦች"></p>
+    <ul class="quick-facts">
+      <li data-en="Bole, Addis Ababa" data-am="ቦሌ፣ አዲስ አበባ"></li>
+      <li><span class="open-dot" aria-hidden="true"></span><span data-en="Open · Closes 10 PM" data-am="ክፍት · 10 ሰዓት ይዘጋል"></span></li>
+      <li><a href="tel:+251900000000" data-en="Call" data-am="ይደውሉ"></a></li>
+      <li><a href="#" data-en="Directions" data-am="አቅጣጫ"></a></li>
+    </ul>
+  </div>
+</header>
+
+<div class="search-wrap">
+  <label class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <input type="search" data-ph-en="Search the menu" data-ph-am="ምናሌ ይፈልጉ">
+  </label>
+</div>
+
+<nav class="chips" aria-label="Menu categories">
+  <a href="#cat-breakfast" data-en="Breakfast" data-am="ቁርስ"></a>
+  <a href="#cat-mains" data-en="Mains" data-am="ዋና ምግቦች"></a>
+  <a href="#cat-drinks" data-en="Drinks" data-am="መጠጦች"></a>
+</nav>
+
+<section class="category" id="cat-breakfast">
+  <h2 class="display" data-en="Breakfast" data-am="ቁርስ"></h2>
+  <p class="cat-desc" data-en="Served from 7 AM" data-am="ከጠዋቱ 1 ሰዓት ጀምሮ"></p>
+  <ul class="dishes">
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Firfir" data-name-am="ፍርፍር"
+        data-desc-en="Torn injera soaked in spicy berbere sauce, served warm."
+        data-desc-am="በበርበሬ መረቅ የተለወሰ እንጀራ፣ በሞቀ ይቀርባል።"
+        data-price-en="ETB 160" data-price-am="160 ብር"
+        data-photo="../demo/misir-wat.webp"
+        data-tags-en="Fasting" data-tags-am="ጾም" data-tags-kind="gold">
+        <img src="../demo/misir-wat.webp" alt="">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Firfir" data-am="ፍርፍር"></strong>
+            <span class="price" data-en="ETB 160" data-am="160 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Torn injera soaked in spicy berbere sauce, served warm." data-am="በበርበሬ መረቅ የተለወሰ እንጀራ፣ በሞቀ ይቀርባል።"></span>
+          <span class="tags"><span class="tag tag-gold" data-en="Fasting" data-am="ጾም"></span></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Tea" data-name-am="ሻይ"
+        data-desc-en="Black tea with cardamom, served in a small glass."
+        data-desc-am="ከካርዳሞን ጋር ጥቁር ሻይ፣ በትንሽ ብርጭቆ።"
+        data-price-en="ETB 40" data-price-am="40 ብር"
+        data-photo=""
+        data-tags-en="" data-tags-am="" data-tags-kind="gold">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Tea" data-am="ሻይ"></strong>
+            <span class="price" data-en="ETB 40" data-am="40 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Black tea with cardamom, served in a small glass." data-am="ከካርዳሞን ጋር ጥቁር ሻይ፣ በትንሽ ብርጭቆ።"></span>
+          <span class="tags"></span>
+        </span>
+      </button>
+    </li>
+  </ul>
+</section>
+
+<section class="category" id="cat-mains">
+  <h2 class="display" data-en="Mains" data-am="ዋና ምግቦች"></h2>
+  <p class="cat-desc" data-en="Served with injera" data-am="ከእንጀራ ጋር ይቀርባል"></p>
+  <ul class="dishes">
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Doro Wat" data-name-am="ዶሮ ወጥ"
+        data-desc-en="Slow-cooked chicken stew with berbere, served with injera and ayib."
+        data-desc-am="በበርበሬ የተዘጋጀ የዶሮ ወጥ፣ ከእንጀራ እና አይብ ጋር።"
+        data-price-en="ETB 320" data-price-am="320 ብር"
+        data-photo="../demo/doro-wat.webp"
+        data-tags-en="Spicy" data-tags-am="ቅመም" data-tags-kind="accent">
+        <img src="../demo/doro-wat.webp" alt="">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Doro Wat" data-am="ዶሮ ወጥ"></strong>
+            <span class="price" data-en="ETB 320" data-am="320 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Slow-cooked chicken stew with berbere, served with injera and ayib." data-am="በበርበሬ የተዘጋጀ የዶሮ ወጥ፣ ከእንጀራ እና አይብ ጋር።"></span>
+          <span class="tags"><span class="tag tag-accent" data-en="Spicy" data-am="ቅመም"></span></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Tibs" data-name-am="ጥብስ"
+        data-long-name-en="Pan-fried beef with onions, rosemary and green chili"
+        data-long-name-am="የተጠበሰ የበሬ ስጋ ከሽንኩርት እና ከሮዝመሪ ጋር"
+        data-desc-en="Pan-fried beef with onions, rosemary and green chili."
+        data-desc-am="በሽንኩርት፣ ሮዝመሪ እና በሚስማር የተጠበሰ ስጋ።"
+        data-price-en="ETB 280" data-price-am="280 ብር"
+        data-photo="../demo/tibs.webp"
+        data-tags-en="Spicy" data-tags-am="ቅመም" data-tags-kind="accent">
+        <img src="../demo/tibs.webp" alt="">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name"
+              data-en="Tibs" data-am="ጥብስ"
+              data-long-en="Pan-fried beef with onions, rosemary and green chili"
+              data-long-am="የተጠበሰ የበሬ ስጋ ከሽንኩርት እና ከሮዝመሪ ጋር"></strong>
+            <span class="price" data-en="ETB 280" data-am="280 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Pan-fried beef with onions, rosemary and green chili." data-am="በሽንኩርት፣ ሮዝመሪ እና በሚስማር የተጠበሰ ስጋ።"></span>
+          <span class="tags"><span class="tag tag-accent" data-en="Spicy" data-am="ቅመም"></span></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Misir Wat" data-name-am="ምስር ወጥ"
+        data-desc-en="Red lentil stew with berbere and garlic."
+        data-desc-am="በበርበሬ እና ነጭ ሽንኩርት የተዘጋጀ የምስር ወጥ።"
+        data-price-en="ETB 180" data-price-am="180 ብር"
+        data-photo="../demo/misir-wat.webp"
+        data-tags-en="Fasting · Vegetarian" data-tags-am="ጾም · የእፅዋት" data-tags-kind="gold">
+        <img src="../demo/misir-wat.webp" alt="">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Misir Wat" data-am="ምስር ወጥ"></strong>
+            <span class="price" data-en="ETB 180" data-am="180 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Red lentil stew with berbere and garlic." data-am="በበርበሬ እና ነጭ ሽንኩርት የተዘጋጀ የምስር ወጥ።"></span>
+          <span class="tags">
+            <span class="tag tag-gold" data-en="Fasting" data-am="ጾም"></span>
+            <span class="tag tag-gold" data-en="Vegetarian" data-am="የእፅዋት"></span>
+          </span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Kitfo" data-name-am="ክትፎ"
+        data-desc-en="Minced beef with mitmita and kibbeh, served with injera."
+        data-desc-am="በሚጥሚጣ እና በቅቤ የተዘጋጀ የተፈጨ ስጋ፣ ከእንጀራ ጋር።"
+        data-price-en="ETB 340" data-price-am="340 ብር"
+        data-photo="../demo/tibs.webp"
+        data-tags-en="Spicy" data-tags-am="ቅመም" data-tags-kind="accent">
+        <img src="../demo/tibs.webp" alt="">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Kitfo" data-am="ክትፎ"></strong>
+            <span class="price" data-en="ETB 340" data-am="340 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Minced beef with mitmita and kibbeh, served with injera." data-am="በሚጥሚጣ እና በቅቤ የተዘጋጀ የተፈጨ ስጋ፣ ከእንጀራ ጋር።"></span>
+          <span class="tags"><span class="tag tag-accent" data-en="Spicy" data-am="ቅመም"></span></span>
+        </span>
+      </button>
+    </li>
+  </ul>
+</section>
+
+<section class="category" id="cat-drinks">
+  <h2 class="display" data-en="Drinks" data-am="መጠጦች"></h2>
+  <p class="cat-desc" data-en="Coffee, tea and fresh juice" data-am="ቡና፣ ሻይ እና ትኩስ ጁስ"></p>
+  <ul class="dishes">
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Buna" data-name-am="ቡና"
+        data-desc-en="Freshly roasted Ethiopian coffee, served black."
+        data-desc-am="በአዲሱ የተቆላ የኢትዮጵያ ቡና፣ ጥቁር።"
+        data-price-en="ETB 60" data-price-am="60 ብር"
+        data-photo="../demo/buna.webp"
+        data-tags-en="" data-tags-am="" data-tags-kind="gold">
+        <img src="../demo/buna.webp" alt="">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Buna" data-am="ቡና"></strong>
+            <span class="price" data-en="ETB 60" data-am="60 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Freshly roasted Ethiopian coffee, served black." data-am="በአዲሱ የተቆላ የኢትዮጵያ ቡና፣ ጥቁር።"></span>
+          <span class="tags"></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button class="dish" type="button" data-soldout="0"
+        data-name-en="Macchiato" data-name-am="ማኪያቶ"
+        data-desc-en="Espresso with steamed milk."
+        data-desc-am="ኤስፕሬሶ ከተፈላ ወተት ጋር።"
+        data-price-en="ETB 55" data-price-am="55 ብር"
+        data-photo=""
+        data-tags-en="" data-tags-am="" data-tags-kind="gold">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Macchiato" data-am="ማኪያቶ"></strong>
+            <span class="price" data-en="ETB 55" data-am="55 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Espresso with steamed milk." data-am="ኤስፕሬሶ ከተፈላ ወተት ጋር።"></span>
+          <span class="tags"></span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button class="dish" type="button" data-soldout="1"
+        data-name-en="Avocado Juice" data-name-am="አቮካዶ ጁስ"
+        data-desc-en="Fresh avocado blended with lime and a little honey."
+        data-desc-am="ትኩስ አቮካዶ ከሎሚ እና ከጥቂት ማር ጋር።"
+        data-price-en="ETB 90" data-price-am="90 ብር"
+        data-photo=""
+        data-tags-en="Fasting" data-tags-am="ጾም" data-tags-kind="gold">
+        <span class="dish-main">
+          <span class="dish-head">
+            <strong class="dish-name" data-en="Avocado Juice" data-am="አቮካዶ ጁስ"></strong>
+            <span class="price" data-en="ETB 90" data-am="90 ብር"></span>
+          </span>
+          <span class="dish-desc" data-en="Fresh avocado blended with lime and a little honey." data-am="ትኩስ አቮካዶ ከሎሚ እና ከጥቂት ማር ጋር።"></span>
+          <span class="tags">
+            <span class="tag tag-gold" data-en="Fasting" data-am="ጾም"></span>
+            <span class="tag tag-sold" data-en="Sold out" data-am="ተሽጧል"></span>
+          </span>
+        </span>
+      </button>
+    </li>
+  </ul>
+</section>
+
+<section class="venue-info" aria-labelledby="info-title">
+  <h2 class="display" id="info-title" data-en="Venue info" data-am="የቦታው መረጃ"></h2>
+  <div class="info-grid">
+    <div class="info-block">
+      <h3 data-en="Opening hours" data-am="የመክፈቻ ሰዓታት"></h3>
+      <div class="hours">
+        <span data-en="Mon – Thu" data-am="ሰኞ – ሐሙስ"></span><span>7:00 AM – 10:00 PM</span>
+        <span data-en="Fri – Sat" data-am="ዓርብ – ቅዳሜ"></span><span>7:00 AM – 11:00 PM</span>
+        <span data-en="Sunday" data-am="እሁድ"></span><span>8:00 AM – 9:00 PM</span>
+      </div>
+    </div>
+    <div class="info-block">
+      <h3>Wi-Fi</h3>
+      <div class="wifi">
+        <div class="wifi-row"><span data-en="Network" data-am="ኔትወርክ"></span><strong>BunaGuest</strong><button class="copy" type="button" data-copy="BunaGuest" data-en="Copy" data-am="ቅዳ"></button></div>
+        <div class="wifi-row"><span data-en="Password" data-am="የይለፍ ቃል"></span><strong>buna2026</strong><button class="copy" type="button" data-copy="buna2026" data-en="Copy" data-am="ቅዳ"></button></div>
+      </div>
+    </div>
+    <div class="info-block">
+      <h3 data-en="Follow" data-am="ይከተሉ"></h3>
+      <div class="socials">
+        <a href="#">Instagram @bunahouse</a>
+        <a href="#">TikTok @bunahouse</a>
+        <a href="#">Facebook</a>
+        <a href="#">Telegram</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><span data-en="Updated" data-am="የተሻሻለ"></span> 20 Dec 2026</p>
+  <p>Powered by maed</p>
+</footer>
+
+</main>
+<div class="sheet-overlay" id="pickerOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="sheet-head">
+      <div>
+        <p class="eyebrow">Settings · Appearance</p>
+        <h2 id="pickerTitle">Choose a theme</h2>
+        <p>Pick a look for your public menu. It updates as soon as you choose.</p>
+      </div>
+      <button class="sheet-close" type="button" data-close-picker aria-label="Close">×</button>
+    </div>
+    <div class="theme-grid" id="themeGrid"></div>
+    <p class="picker-note">Free plan shows Maed Classic. Pro unlocks all five themes.</p>
+  </div>
+</div>
+
+<div class="sheet-overlay" id="dishOverlay" hidden>
+  <div class="sheet dish-sheet" role="dialog" aria-modal="true" aria-labelledby="dishTitle">
+    <button class="sheet-close" type="button" data-close-dish aria-label="Close">×</button>
+    <div id="dishContent"></div>
+  </div>
+</div>
+
+<div class="proto-bar" role="region" aria-label="Prototype controls">
+  <div class="proto-row">
+    <span class="proto-tag">PROTOTYPE</span>
+    <button type="button" id="prevTheme" aria-label="Previous theme">←</button>
+    <strong id="themeName">Maed Classic</strong>
+    <button type="button" id="nextTheme" aria-label="Next theme">→</button>
+    <div class="swatches" id="swatches"></div>
+    <button type="button" id="openPicker">Theme picker</button>
+  </div>
+  <div class="proto-row toggles">
+    <button type="button" data-toggle="logo" aria-pressed="true">Logo</button>
+    <button type="button" data-toggle="cover" aria-pressed="true">Cover</button>
+    <button type="button" data-toggle="long" aria-pressed="true">Long Amharic</button>
+    <button type="button" data-toggle="lang" aria-pressed="false">አማርኛ</button>
+  </div>
+</div>
+
+<script>
+const THEMES = [
+  { id: 'classic',  name: 'Maed Classic', sub: 'Warm paper and terracotta', accent: '#d94826', pro: false },
+  { id: 'coffee',   name: 'Coffee House', sub: 'Deep coffee and amber',     accent: '#e88d2a', pro: true },
+  { id: 'garden',   name: 'Garden',       sub: 'Sage and cream',            accent: '#3f6b46', pro: true },
+  { id: 'midnight', name: 'Midnight',     sub: 'Charcoal and ember',        accent: '#e0603a', pro: true },
+  { id: 'market',   name: 'Market',       sub: 'Sand and deep red',         accent: '#a62c22', pro: true },
+];
+
+const state = { theme: 'classic', logo: true, cover: true, long: true, lang: 'en' };
+const params = new URLSearchParams(location.search);
+if (THEMES.some((t) => t.id === params.get('theme'))) state.theme = params.get('theme');
+if (params.get('logo') === '0') state.logo = false;
+if (params.get('cover') === '0') state.cover = false;
+if (params.get('long') === '0') state.long = false;
+if (params.get('lang') === 'am') state.lang = 'am';
+
+const pickerOverlay = document.getElementById('pickerOverlay');
+const dishOverlay = document.getElementById('dishOverlay');
+const themeGrid = document.getElementById('themeGrid');
+const swatches = document.getElementById('swatches');
+const themeName = document.getElementById('themeName');
+const openPickerBtn = document.getElementById('openPicker');
+const prevTheme = document.getElementById('prevTheme');
+const nextTheme = document.getElementById('nextTheme');
+
+function save() {
+  const p = new URLSearchParams();
+  p.set('theme', state.theme);
+  if (!state.logo) p.set('logo', '0');
+  if (!state.cover) p.set('cover', '0');
+  if (!state.long) p.set('long', '0');
+  if (state.lang === 'am') p.set('lang', 'am');
+  history.replaceState(null, '', `${location.pathname}?${p.toString()}`);
+}
+
+function textFor(el) {
+  const long = state.long && el.dataset.longEn !== undefined;
+  const en = long ? el.dataset.longEn : el.dataset.en;
+  const am = long ? el.dataset.longAm : el.dataset.am;
+  return state.lang === 'am' ? (am || en || '') : (en || am || '');
+}
+
+function apply() {
+  const root = document.documentElement;
+  root.dataset.theme = state.theme;
+  root.dataset.logo = state.logo ? '1' : '0';
+  root.dataset.cover = state.cover ? '1' : '0';
+  root.dataset.long = state.long ? '1' : '0';
+  root.dataset.lang = state.lang;
+  root.lang = state.lang === 'am' ? 'am' : 'en';
+
+  document.querySelectorAll('[data-en]').forEach((el) => {
+    el.textContent = textFor(el);
+  });
+  document.querySelectorAll('[data-ph-en]').forEach((el) => {
+    el.placeholder = state.lang === 'am' ? (el.dataset.phAm || el.dataset.phEn) : el.dataset.phEn;
+  });
+  document.querySelectorAll('[data-set-lang]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.setLang === state.lang);
+  });
+
+  const meta = THEMES.find((t) => t.id === state.theme);
+  themeName.textContent = meta.name;
+
+  document.querySelectorAll('[data-toggle]').forEach((btn) => {
+    const key = btn.dataset.toggle;
+    const on = key === 'lang' ? state.lang === 'am' : state[key];
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('.swatch').forEach((btn) => {
+    btn.setAttribute('aria-pressed', btn.dataset.themePick === state.theme ? 'true' : 'false');
+  });
+  document.querySelectorAll('.theme-card').forEach((card) => {
+    card.setAttribute('aria-pressed', card.dataset.themePick === state.theme ? 'true' : 'false');
+  });
+
+  if (activeDish) renderDish(activeDish);
+  save();
+}
+
+function cycle(dir) {
+  const i = THEMES.findIndex((t) => t.id === state.theme);
+  state.theme = THEMES[(i + dir + THEMES.length) % THEMES.length].id;
+  apply();
+}
+
+function renderPicker() {
+  themeGrid.innerHTML = '';
+  THEMES.forEach((t) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'theme-card';
+    card.dataset.themePick = t.id;
+    card.innerHTML = `
+      <span class="mini" data-theme="${t.id}">
+        <span class="mini-band"></span>
+        <span class="mini-line"></span>
+        <span class="mini-line short"></span>
+        <span class="mini-price">ETB 250</span>
+      </span>
+      <span class="card-label">${t.name}${t.pro ? '<span class="pro">Pro</span>' : '<span class="free">Free</span>'}</span>
+      <span class="card-sub">${t.sub}</span>`;
+    card.addEventListener('click', () => {
+      state.theme = t.id;
+      apply();
+    });
+    themeGrid.appendChild(card);
+  });
+}
+
+THEMES.forEach((t) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'swatch';
+  b.dataset.themePick = t.id;
+  b.style.background = t.accent;
+  b.title = t.name;
+  b.setAttribute('aria-label', t.name);
+  b.addEventListener('click', () => {
+    state.theme = t.id;
+    apply();
+  });
+  swatches.appendChild(b);
+});
+
+prevTheme.addEventListener('click', () => cycle(-1));
+nextTheme.addEventListener('click', () => cycle(1));
+
+document.querySelectorAll('[data-set-lang]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.lang = btn.dataset.setLang;
+    apply();
+  });
+});
+
+document.querySelectorAll('[data-toggle]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.toggle;
+    if (key === 'lang') state.lang = state.lang === 'am' ? 'en' : 'am';
+    else state[key] = !state[key];
+    apply();
+  });
+});
+
+function openPicker() {
+  pickerOverlay.hidden = false;
+  document.body.classList.add('locked');
+  pickerOverlay.querySelector('.sheet-close').focus();
+}
+function closePicker() {
+  pickerOverlay.hidden = true;
+  if (dishOverlay.hidden) document.body.classList.remove('locked');
+}
+openPickerBtn.addEventListener('click', openPicker);
+document.querySelectorAll('[data-close-picker]').forEach((b) => b.addEventListener('click', closePicker));
+pickerOverlay.addEventListener('click', (e) => {
+  if (e.target === pickerOverlay) closePicker();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!pickerOverlay.hidden) closePicker();
+    if (!dishOverlay.hidden) closeDish();
+    return;
+  }
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const el = document.activeElement;
+  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+  if (!pickerOverlay.hidden || !dishOverlay.hidden) return;
+  cycle(e.key === 'ArrowLeft' ? -1 : 1);
+});
+
+let activeDish = null;
+let lastFocused = null;
+const dishContent = document.getElementById('dishContent');
+
+function renderDish(button) {
+  const long = state.long && button.dataset.longNameEn !== undefined;
+  const name = state.lang === 'am'
+    ? (long ? button.dataset.longNameAm : button.dataset.nameAm) || button.dataset.nameEn
+    : (long ? button.dataset.longNameEn : button.dataset.nameEn);
+  const desc = state.lang === 'am'
+    ? button.dataset.descAm || button.dataset.descEn
+    : button.dataset.descEn;
+  const price = state.lang === 'am'
+    ? button.dataset.priceAm || button.dataset.priceEn
+    : button.dataset.priceEn;
+  const tagsRaw = state.lang === 'am' ? button.dataset.tagsAm : button.dataset.tagsEn;
+  const tags = (tagsRaw || '').split('·').map((s) => s.trim()).filter(Boolean);
+  const kind = button.dataset.tagsKind === 'accent' ? 'tag-accent' : 'tag-gold';
+  const sold = button.dataset.soldout === '1';
+  const photo = button.dataset.photo || '';
+  const soldLabel = state.lang === 'am' ? 'ተሽጧል' : 'Sold out';
+
+  dishContent.innerHTML = `
+    ${photo ? `<img class="dish-hero" src="${photo}" alt="${name}">` : ''}
+    <div class="dish-body">
+      <h2 id="dishTitle">${name}</h2>
+      <div class="price">${price}</div>
+      <p>${desc}</p>
+      ${(tags.length || sold) ? `<div class="tags">
+        ${tags.map((t) => `<span class="tag ${kind}">${t}</span>`).join('')}
+        ${sold ? `<span class="tag tag-sold">${soldLabel}</span>` : ''}
+      </div>` : ''}
+    </div>`;
+}
+
+function openDish(button) {
+  activeDish = button;
+  lastFocused = button;
+  renderDish(button);
+  dishOverlay.hidden = false;
+  document.body.classList.add('locked');
+  dishOverlay.querySelector('.sheet-close').focus();
+}
+
+function closeDish() {
+  dishOverlay.hidden = true;
+  activeDish = null;
+  if (pickerOverlay.hidden) document.body.classList.remove('locked');
+  if (lastFocused) lastFocused.focus();
+}
+
+document.querySelectorAll('.dish').forEach((btn) => {
+  btn.addEventListener('click', () => openDish(btn));
+});
+document.querySelectorAll('[data-close-dish]').forEach((b) => b.addEventListener('click', closeDish));
+dishOverlay.addEventListener('click', (e) => {
+  if (e.target === dishOverlay) closeDish();
+});
+
+document.querySelectorAll('[data-copy]').forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      const old = btn.textContent;
+      btn.textContent = state.lang === 'am' ? 'ተቀድቷል' : 'Copied';
+      setTimeout(() => { btn.textContent = old; }, 1200);
+    } catch {
+      /* clipboard needs a secure context; ignore in the prototype */
+    }
+  });
+});
+
+renderPicker();
+apply();
+
+if (params.get('open') === 'picker') openPicker();
+if (params.get('dish') !== null) {
+  const dishes = document.querySelectorAll('.dish');
+  const idx = Math.min(dishes.length - 1, Math.max(0, parseInt(params.get('dish'), 10) || 0));
+  if (dishes[idx]) openDish(dishes[idx]);
+}
+
+</script>
+</body>
+</html>
