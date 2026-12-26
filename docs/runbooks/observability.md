@@ -1,8 +1,8 @@
 # Observability runbook notes
 
 Companion to the pilot launch runbook ([#14](https://github.com/segni-gutema/maed/issues/14),
-whose `docs/runbooks/pilot-launch.md` lives on the `proposal/pilot-runbook`
-branch). This file records the settings that were implemented in
+which lives on the `proposal/pilot-runbook` branch). This file records the
+settings that were implemented in
 [#41](https://github.com/segni-gutema/maed/issues/41) and the places where the
 installed Sentry SDK differs from the runbook's §6.1.
 

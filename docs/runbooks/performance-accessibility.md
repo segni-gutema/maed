@@ -1,9 +1,8 @@
 # Performance and accessibility budget notes
 
-Companion to [#42](https://github.com/segni-gutema/maed/issues/42) and the
-build contract in [V1 §16](../..). These are the checks that were run against
-the production build; real-device 4G and Lighthouse CI remain manual/out of
-scope.
+Companion to [#42](https://github.com/segni-gutema/maed/issues/42).
+These are the checks that were run against the production build; real-device
+4G and Lighthouse CI remain manual/out of scope.
 
 ## Measured baseline
 

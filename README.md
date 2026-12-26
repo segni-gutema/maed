@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# maed
 
-## Getting Started
+maed is an Ethiopia-first QR menu for independent restaurants. One **Owner** has one **Venue**; the **Venue** is the **Menu**; **Guests** reach the **Public menu** by scanning a **QR code**.
 
-First, run the development server:
+[Live demo](https://maedmenu.vercel.app/m/demo) · [Documentation index](docs/README.md)
+
+## Start here
+
+- **Understand the product (no code):** [docs/product/how-maed-works.md](docs/product/how-maed-works.md) — a five-minute plain-language guide to the people, journeys, rules, and repository layout.
+- **Work on the code:** [docs/developers/getting-started.md](docs/developers/getting-started.md) to set up locally, then [architecture](docs/developers/architecture.md), [data model](docs/developers/data-model.md), and [testing](docs/developers/testing.md).
+- **Agents:** [AGENTS.md](AGENTS.md) is the concise entry point with commands, constraints, and pointers to the detailed guides.
+- **Domain language:** [GLOSSARY.md](GLOSSARY.md) is the single source for product terms. Decisions live in [docs/adr/](docs/adr/).
+- **Tests:** [tests/README.md](tests/README.md) is the canonical guide to test commands, test database setup, helpers, and artifacts.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env
+# Fill in DATABASE_URL and BETTER_AUTH_SECRET; see getting-started for every variable.
+createdb maed
+pnpm db:migrate
+pnpm db:seed:demo
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3002`; the seeded **Demo venue** is at `/m/demo`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Repository map
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What it contains |
+| --- | --- |
+| `app/` | Routes, pages, Server Actions, API handlers, and server-only helpers |
+| `lib/` | Shared domain rules and pure helpers with unit tests |
+| `components/` | Landing, dashboard, onboarding, and public-menu UI |
+| `app/db/` | Database connection, Drizzle schema, and `touchVenue` |
+| `drizzle/` | Committed SQL migrations |
+| `tests/` | Vitest unit tests, Playwright E2E tests, and helpers |
+| `docs/` | Product, developer, decision, runbook, and process docs |
+| `scripts/` | Demo seed and documentation checks |
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm lint
+pnpm test:unit
+pnpm test:e2e
+pnpm docs:check
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+E2E requires a disposable local Postgres database and Chromium; follow [tests/README.md](tests/README.md). There is no CI beyond Vercel, so run the relevant checks locally before merging.
